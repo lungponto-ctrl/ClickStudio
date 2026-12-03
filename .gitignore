@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.sqlite
+*.sqlite3
+instance/
+backups/
+static/uploads/*
+!static/uploads/.gitkeep
+.idea/

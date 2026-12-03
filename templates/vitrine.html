@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+{% block title %}{{ estudio.nome }} — Agendamento Online{% endblock %}
+
+{% block content %}
+{% if bloqueado %}
+<div class="container py-5">
+    <div class="card-studio p-5 text-center mx-auto" style="max-width: 600px;">
+        <h3 class="fw-bold mb-2">{{ estudio.nome }}</h3>
+        <p class="text-muted mb-4">
+            A agenda online deste estúdio está temporariamente pausada.
+        </p>
+        <a href="{{ url_for('landing') }}" class="btn btn-outline-studio">Conhecer o ClickStudio</a>
+    </div>
+</div>
+{% else %}
+
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-7">
+                <span class="badge text-bg-light border px-3 py-2 mb-2">{{ estudio.endereco }}</span>
+                <h1 class="display-6 fw-bold mb-3">{{ estudio.nome }}</h1>
+                <p class="lead mb-4" style="color: var(--cor-texto-suave);">
+                    Escolha um ou mais serviços, veja o valor total na hora e garanta seu horário online.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="#agendamento" class="btn btn-studio">Agendar Horário</a>
+                    <a href="https://wa.me/{{ estudio.whatsapp | replace('(', '') | replace(')', '') | replace('-', '') | replace(' ', '') }}"
+                       target="_blank" rel="noopener noreferrer" class="btn btn-outline-studio">
+                        Falar no WhatsApp
+                    </a>
+                </div>
+            </div>
+
+            {% if estudio.logo_caminho %}
+            <div class="col-lg-5 text-center">
+                <img src="{{ url_for('static', filename=estudio.logo_caminho) }}"
+                     alt="{{ estudio.nome }}"
+                     class="img-fluid rounded-4 p-3 bg-white shadow-sm"
+                     style="max-height: 240px;">
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- SERVIÇOS -->
+<section id="servicos" class="py-4">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold">Serviços</h2>
+            <p class="text-muted small">Consulte valores e duração média</p>
+        </div>
+
+        <div class="row g-4">
+            {% for s in servicos %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card-studio p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold mb-1">{{ s.nome }}</h5>
+                        <p class="text-muted small mb-3">Duração média: {{ s.duracao }}</p>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                        <span class="preco-tag">{{ s.preco }}</span>
+                        <a href="#agendamento"
+                           data-servico-nome="{{ s.nome }}"
+                           class="btn btn-sm btn-outline-studio btn-selecionar-servico">
+                            Selecionar
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center text-muted">Nenhum serviço cadastrado ainda.</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- GALERIA -->
+<section id="galeria" class="py-5">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold">Portfólio</h2>
+            <p class="text-muted small">Trabalhos realizados no {{ estudio.nome }}</p>
+        </div>
+
+        <div class="row g-4">
+            {% for item in midias %}
+            <div class="col-sm-6 col-lg-4">
+                <div class="card-studio h-100">
+                    {% if item.tipo == 'video' %}
+                        <video class="galeria-midia" controls preload="metadata">
+                            <source src="{{ url_for('static', filename=item.caminho) }}" type="video/mp4">
+                        </video>
+                    {% else %}
+                        <img src="{{ url_for('static', filename=item.caminho) }}" alt="{{ item.titulo }}" class="galeria-midia" loading="lazy">
+                    {% endif %}
+                    <div class="p-3 d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold small">{{ item.titulo }}</span>
+                        <span class="badge rounded-pill text-bg-light border">{{ 'Vídeo' if item.tipo == 'video' else 'Foto' }}</span>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center text-muted small">Nenhuma foto ou vídeo publicado ainda.</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- AGENDAMENTO -->
+<section id="agendamento" class="py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card-studio p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold">Agende seu Horário</h2>
+                        <p class="text-muted small mb-0">{{ estudio.endereco }} • Folgas: {{ dias_folga_texto }}</p>
+                    </div>
+
+                    {% if agendamento_pendente_wa %}
+                    <div class="border border-success rounded-4 p-4 bg-light text-center">
+                        <span class="badge text-bg-success mb-2">Etapa Final • WhatsApp</span>
+                        <h4 class="fw-bold mb-2">Envie sua solicitação no WhatsApp</h4>
+                        <p class="text-muted small mb-3">
+                            Cliente: <strong>{{ agendamento_pendente_wa.cliente_nome }}</strong> •
+                            Serviço(s): <strong>{{ agendamento_pendente_wa.servico_nome }}</strong> •
+                            <strong>{{ agendamento_pendente_wa.data }}</strong> às <strong>{{ agendamento_pendente_wa.horario }}</strong>
+                        </p>
+                        <button type="button"
+                                id="btn-concluir-whatsapp"
+                                data-wa-url="{{ agendamento_pendente_wa.wa_url }}"
+                                data-concluir-url="{{ url_for('concluir_whatsapp_estudio', slug=estudio.slug, agendamento_id=agendamento_pendente_wa.id) }}"
+                                class="btn btn-success btn-lg px-4 fw-semibold">
+                            Enviar no WhatsApp e Concluir
+                        </button>
+                    </div>
+                    <script>
+                        document.getElementById('btn-concluir-whatsapp').addEventListener('click', function () {
+                            if (this.dataset.waUrl) {
+                                window.open(this.dataset.waUrl, '_blank', 'noopener,noreferrer');
+                            }
+                            if (this.dataset.concluirUrl) {
+                                fetch(this.dataset.concluirUrl, { method: 'POST', keepalive: true }).catch(() => {});
+                            }
+                            this.textContent = 'WhatsApp aberto • Concluído';
+                        });
+                    </script>
+                    {% else %}
+                    <form action="{{ url_for('agendar_estudio', slug=estudio.slug) }}" method="POST" class="row g-3" id="form-agendamento">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Seu Nome</label>
+                            <input type="text" name="cliente_nome" class="form-control" required placeholder="Ex: Maria Clara">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Seu WhatsApp</label>
+                            <input type="text" name="cliente_whatsapp" class="form-control" required placeholder="Ex: (31) 99999-9999">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold d-block mb-2">Serviços Desejados (pode marcar mais de um)</label>
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="row g-2">
+                                    {% for s in servicos %}
+                                    <div class="col-md-6">
+                                        <div class="form-check bg-white border rounded-3 px-3 py-2 h-100">
+                                            <input class="form-check-input checkbox-servico-cliente"
+                                                   type="checkbox"
+                                                   name="servicos_nomes"
+                                                   value="{{ s.nome }}"
+                                                   data-preco="{{ s.preco }}"
+                                                   data-nome="{{ s.nome }}"
+                                                   id="srv_cliente_{{ s.id }}">
+                                            <label class="form-check-label w-100 ms-1" for="srv_cliente_{{ s.id }}" style="cursor: pointer;">
+                                                <div class="fw-semibold small">{{ s.nome }}</div>
+                                                <div class="text-muted small">{{ s.preco }} • {{ s.duracao }}</div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small">
+                                    <span id="resumo-servicos-cliente" class="text-muted">Nenhum serviço selecionado.</span>
+                                    <span class="fw-bold">Valor estimado: <span id="total-servicos-cliente" class="text-success">R$ 0,00</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Data</label>
+                            <input type="date" id="data-agendamento" name="data" class="form-control" min="2026-01-01" max="2035-12-31" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Horários Disponíveis</label>
+                            <select id="select-horario" name="horario" class="form-select" required>
+                                <option value="" selected disabled>Escolha a data primeiro...</option>
+                                {% for h in horarios %}
+                                    <option value="{{ h }}">{{ h }}</option>
+                                {% endfor %}
+                            </select>
+                            <div id="resumo-horarios" class="form-text text-muted mt-1">
+                                Selecione uma data para ver os horários livres.
+                            </div>
+                        </div>
+
+                        <div class="col-12 pt-2">
+                            <button type="submit" id="btn-confirmar-agendamento" class="btn btn-studio w-100 py-2">
+                                Confirmar Agendamento
+                            </button>
+                        </div>
+                    </form>
+
+                    <script>
+                        const HORARIOS_BASE = {{ horarios | tojson }};
+                        const DIAS_FOLGA = new Set({{ dias_folga_lista | tojson }});
+                        const SLUG_ESTUDIO = {{ estudio.slug | tojson }};
+                        const inputData = document.getElementById('data-agendamento');
+                        const selectHorario = document.getElementById('select-horario');
+                        const resumoHorarios = document.getElementById('resumo-horarios');
+                        const btnConfirmar = document.getElementById('btn-confirmar-agendamento');
+                        const formAgendamento = document.getElementById('form-agendamento');
+                        const checkboxesServicos = Array.from(document.querySelectorAll('.checkbox-servico-cliente'));
+                        const resumoServicosCliente = document.getElementById('resumo-servicos-cliente');
+                        const totalServicosCliente = document.getElementById('total-servicos-cliente');
+
+                        function parseMoedaBr(texto) {
+                            if (!texto) return 0;
+                            const match = String(texto).match(/(\d+(?:[.,]\d{1,2})?)/);
+                            if (!match) return 0;
+                            let bruto = match[1];
+                            if (bruto.includes(',') && bruto.includes('.')) {
+                                bruto = bruto.replace(/\./g, '').replace(',', '.');
+                            } else if (bruto.includes(',')) {
+                                bruto = bruto.replace(',', '.');
+                            }
+                            const val = parseFloat(bruto);
+                            return Number.isNaN(val) ? 0 : val;
+                        }
+
+                        function formatarMoedaBr(valor) {
+                            return 'R$ ' + valor.toLocaleString('pt-BR', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                        }
+
+                        function atualizarResumoServicos() {
+                            const marcados = checkboxesServicos.filter(cb => cb.checked);
+                            const soma = marcados.reduce((acc, cb) => acc + parseMoedaBr(cb.dataset.preco), 0);
+                            totalServicosCliente.textContent = formatarMoedaBr(soma);
+                            if (marcados.length === 0) {
+                                resumoServicosCliente.className = 'text-muted';
+                                resumoServicosCliente.textContent = 'Nenhum serviço selecionado.';
+                            } else {
+                                resumoServicosCliente.className = 'text-dark fw-semibold';
+                                resumoServicosCliente.textContent = marcados.map(cb => cb.dataset.nome).join(' + ');
+                            }
+                        }
+
+                        checkboxesServicos.forEach(cb => cb.addEventListener('change', atualizarResumoServicos));
+
+                        document.querySelectorAll('.btn-selecionar-servico').forEach(btn => {
+                            btn.addEventListener('click', function () {
+                                const nomeAlvo = (this.dataset.servicoNome || '').trim().toLowerCase();
+                                const cbAlvo = checkboxesServicos.find(
+                                    cb => (cb.dataset.nome || '').trim().toLowerCase() === nomeAlvo
+                                );
+                                if (cbAlvo && !cbAlvo.checked) {
+                                    cbAlvo.checked = true;
+                                    atualizarResumoServicos();
+                                }
+                            });
+                        });
+
+                        function extrairDataPartes(dataStr) {
+                            if (!dataStr || !dataStr.includes('-')) return null;
+                            const p = dataStr.split('-');
+                            if (p.length !== 3 || p[0].length !== 4) return null;
+                            const ano = Number(p[0]), mes = Number(p[1]), dia = Number(p[2]);
+                            if (!ano || !mes || !dia || ano < 2026) return null;
+                            return { ano, mes, dia };
+                        }
+
+                        function ehFolga(dataStr) {
+                            const partes = extrairDataPartes(dataStr);
+                            if (!partes) return false;
+                            const dt = new Date(partes.ano, partes.mes - 1, partes.dia);
+                            // JS getDay(): 0=Dom, 1=Seg... Python weekday(): 0=Seg... 6=Dom
+                            const pyWeekday = (dt.getDay() + 6) % 7;
+                            return DIAS_FOLGA.has(pyWeekday);
+                        }
+
+                        function montarOpcoes(listaHorarios, textoAjuda, ehErroFolga) {
+                            selectHorario.innerHTML = '';
+                            if (ehErroFolga) {
+                                const opt = document.createElement('option');
+                                opt.value = '';
+                                opt.selected = true;
+                                opt.disabled = true;
+                                opt.textContent = 'Dia de folga do estúdio';
+                                selectHorario.appendChild(opt);
+                                selectHorario.disabled = true;
+                                if (btnConfirmar) btnConfirmar.disabled = true;
+                                resumoHorarios.className = 'form-text text-danger fw-semibold mt-1';
+                                resumoHorarios.textContent = textoAjuda;
+                                return;
+                            }
+
+                            const placeholder = document.createElement('option');
+                            placeholder.value = '';
+                            placeholder.selected = true;
+                            placeholder.disabled = true;
+                            placeholder.textContent = 'Escolha um horário disponível...';
+                            selectHorario.appendChild(placeholder);
+
+                            let livres = 0;
+                            listaHorarios.forEach(item => {
+                                const opt = document.createElement('option');
+                                opt.value = item.hora;
+                                if (item.disponivel) {
+                                    opt.textContent = `${item.hora} (Disponível)`;
+                                    livres += 1;
+                                } else {
+                                    opt.textContent = `${item.hora} (Ocupado)`;
+                                    opt.disabled = true;
+                                }
+                                selectHorario.appendChild(opt);
+                            });
+
+                            selectHorario.disabled = livres === 0;
+                            if (btnConfirmar) btnConfirmar.disabled = livres === 0;
+                            resumoHorarios.className = 'form-text text-muted mt-1';
+                            resumoHorarios.textContent = textoAjuda;
+                        }
+
+                        async function atualizarHorarios() {
+                            const valor = (inputData.value || '').trim();
+                            if (!extrairDataPartes(valor)) return;
+
+                            if (ehFolga(valor)) {
+                                montarOpcoes([], 'Este dia está configurado como folga do estúdio. Escolha outra data.', true);
+                                return;
+                            }
+
+                            const listaPadrao = HORARIOS_BASE.map(h => ({ hora: h, disponivel: true }));
+                            try {
+                                const resp = await fetch(`/s/${encodeURIComponent(SLUG_ESTUDIO)}/api/horarios-disponiveis?data=${encodeURIComponent(valor)}`);
+                                if (!resp.ok) {
+                                    montarOpcoes(listaPadrao, `Horários para ${valor}.`, false);
+                                    return;
+                                }
+                                const dados = await resp.json();
+                                if (dados.folga) {
+                                    montarOpcoes([], dados.mensagem || 'Dia de folga.', true);
+                                    return;
+                                }
+                                const lista = Array.isArray(dados.horarios) && dados.horarios.length > 0 ? dados.horarios : listaPadrao;
+                                const livres = lista.filter(x => x.disponivel).length;
+                                montarOpcoes(
+                                    lista,
+                                    livres > 0 ? `${livres} horário(s) disponível(is) para ${valor}.` : `Sem horários livres em ${valor}.`,
+                                    false
+                                );
+                            } catch (e) {
+                                montarOpcoes(listaPadrao, `Horários para ${valor}.`, false);
+                            }
+                        }
+
+                        inputData.addEventListener('change', atualizarHorarios);
+                        if (formAgendamento) {
+                            formAgendamento.addEventListener('submit', function (e) {
+                                if (!checkboxesServicos.some(cb => cb.checked)) {
+                                    e.preventDefault();
+                                    resumoServicosCliente.className = 'text-danger fw-semibold';
+                                    resumoServicosCliente.textContent = 'Selecione pelo menos um serviço antes de confirmar.';
+                                }
+                            });
+                        }
+                    </script>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

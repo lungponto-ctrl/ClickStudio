@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Criar Conta — ClickStudio{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card-studio p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="badge text-bg-success mb-2">{{ dias_teste }} Dias de Teste Grátis • {{ preco_mensal }}/mês</span>
+                    <h2 class="fw-bold">Crie a Conta do Seu Estúdio</h2>
+                    <p class="text-muted small mb-0">
+                        Personalize as cores da sua vitrine e comece a usar em menos de 2 minutos.
+                    </p>
+                </div>
+
+                <form action="{{ url_for('cadastro') }}" method="POST" enctype="multipart/form-data" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Nome do Estúdio *</label>
+                        <input type="text" name="nome" class="form-control" required placeholder="Ex: Studio Bela Unha">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Seu Nome (Responsável) *</label>
+                        <input type="text" name="dona_nome" class="form-control" required placeholder="Ex: Camila Silva">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">WhatsApp do Estúdio *</label>
+                        <input type="text" name="whatsapp" class="form-control" required placeholder="Ex: (31) 99999-9999">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Endereço / Bairro *</label>
+                        <input type="text" name="endereco" class="form-control" required placeholder="Ex: Centro, Betim - MG">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Usuário de Acesso *</label>
+                        <input type="text" name="usuario" class="form-control" required placeholder="Ex: camilastudio">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Senha *</label>
+                        <input type="password" name="senha" class="form-control" minlength="6" required placeholder="Mínimo 6 caracteres">
+                    </div>
+
+                    <div class="col-12 pt-2">
+                        <label class="form-label fw-semibold d-block mb-2">Escolha as Cores do Seu Estúdio</label>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta"
+                                    data-primaria="#c2185b" data-secundaria="#880e4f" data-fundo="#fff8fb">
+                                Rosé Glamour
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta"
+                                    data-primaria="#b8860b" data-secundaria="#7a5700" data-fundo="#fffdf7">
+                                Dourado Elegante
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta"
+                                    data-primaria="#7b1fa2" data-secundaria="#4a0072" data-fundo="#fbf7ff">
+                                Lilás Delicate
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta"
+                                    data-primaria="#1f2937" data-secundaria="#111827" data-fundo="#f8f9fa">
+                                Preto Clássico
+                            </button>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-semibold">Cor Principal (Botões/Destaques)</label>
+                                <input type="color" id="cor_primaria" name="cor_primaria" value="#c2185b" class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-semibold">Cor Secundária (Hover)</label>
+                                <input type="color" id="cor_secundaria" name="cor_secundaria" value="#880e4f" class="form-control form-control-color w-100">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-semibold">Cor de Fundo da Página</label>
+                                <input type="color" id="cor_fundo" name="cor_fundo" value="#fff8fb" class="form-control form-control-color w-100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Logo do Estúdio (opcional)</label>
+                        <input type="file" name="logo" class="form-control" accept="image/*">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block mb-1">Dias de Folga (opcional)</label>
+                        <div class="d-flex flex-wrap gap-2 small">
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="6" checked> Dom</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="0" checked> Seg</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="1"> Ter</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="2"> Qua</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="3"> Qui</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="4"> Sex</label>
+                            <label class="form-check-label"><input type="checkbox" name="dias_folga" value="5"> Sáb</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 pt-3">
+                        <button type="submit" class="btn btn-studio w-100 py-2">
+                            Criar Meu Estúdio e Iniciar Teste Grátis
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4 small text-muted">
+                    Já tem cadastro? <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none">Entrar no painel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.btn-paleta').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.getElementById('cor_primaria').value = this.dataset.primaria;
+            document.getElementById('cor_secundaria').value = this.dataset.secundaria;
+            document.getElementById('cor_fundo').value = this.dataset.fundo;
+        });
+    });
+</script>
+{% endblock %}

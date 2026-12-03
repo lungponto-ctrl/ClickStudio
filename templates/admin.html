@@ -1,0 +1,586 @@
+{% extends 'base.html' %}
+{% block title %}Painel do Estúdio — {{ estudio.nome }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @keyframes pulsarAlerta24h {
+        0%, 100% {
+            background-color: #dc3545;
+            border-color: #dc3545;
+            transform: scale(1);
+        }
+        50% {
+            background-color: #ff1e38;
+            border-color: #ff1e38;
+            transform: scale(1.04);
+        }
+    }
+    .btn-alerta-24h {
+        color: #fff !important;
+        background-color: #dc3545;
+        border-color: #dc3545;
+        animation: pulsarAlerta24h 1.1s infinite;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0">{{ estudio.nome }} <span class="badge text-bg-light border fs-6">ID #{{ estudio.id }}</span></h2>
+            <small class="text-muted">Link público: <strong>/s/{{ estudio.slug }}</strong> • {{ estudio.endereco }}</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if qtd_alertas_24h and qtd_alertas_24h > 0 %}
+                <span class="badge text-bg-danger py-2 px-3">{{ qtd_alertas_24h }} alerta(s) 24h</span>
+            {% endif %}
+            <a href="{{ url_for('vitrine_estudio', slug=estudio.slug) }}" target="_blank" class="btn btn-outline-studio btn-sm">
+                Abrir Meu Link Público
+            </a>
+        </div>
+    </div>
+
+    <!-- STATUS DA ASSINATURA SAAS -->
+    {% if not estudio.assinatura_valida %}
+    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <strong>Seu período de teste/assinatura encerrou.</strong> Renove o plano {{ preco_mensal }}/mês para manter a agenda online ativa.
+        </div>
+        {% if link_renovar_wa %}
+            <a href="{{ link_renovar_wa }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light fw-bold">Renovar no WhatsApp</a>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 small">
+        <div>
+            Status: <strong class="text-uppercase">{{ estudio.status_assinatura }}</strong> •
+            Restam <strong>{{ estudio.dias_restantes }} dia(s)</strong> • Plano: <strong>{{ preco_mensal }}/mês</strong>
+        </div>
+        {% if link_renovar_wa %}
+            <a href="{{ link_renovar_wa }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success">Renovar / Falar com Suporte</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- NOTIFICAÇÃO DE NOVO CADASTRO PARA O SUPER ADMIN -->
+    {% if whatsapp_novo_cadastro_url %}
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <strong>Novo estúdio registrado:</strong> <strong>{{ whatsapp_novo_cadastro_nome }}</strong>. Envie o aviso de novo cadastro para o seu WhatsApp:
+        </div>
+        <a href="{{ whatsapp_novo_cadastro_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary fw-semibold">
+            Avisar no Meu WhatsApp
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- CONFIRMAÇÃO DE AGENDAMENTO NO WHATSAPP -->
+    {% if whatsapp_confirmacao_url %}
+    <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <strong>Agendamento confirmado!</strong> Envie a confirmação para <strong>{{ whatsapp_confirmacao_cliente }}</strong>:
+        </div>
+        <a id="btn-enviar-wa-confirmacao" href="{{ whatsapp_confirmacao_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-semibold">
+            Enviar no WhatsApp
+        </a>
+    </div>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            const link = document.getElementById('btn-enviar-wa-confirmacao');
+            if (link) window.open(link.href, '_blank', 'noopener,noreferrer');
+        });
+    </script>
+    {% endif %}
+
+    <!-- FECHAMENTO FINANCEIRO -->
+    <div class="card-studio p-4 mb-4">
+        <h5 class="fw-bold mb-3">Resumo e Fechamento Financeiro</h5>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="border rounded-3 p-3 bg-light h-100">
+                            <div class="small text-muted fw-semibold">Fechamento da Semana</div>
+                            <div class="fs-4 fw-bold text-success mt-1">{{ recebido_semana_fmt or 'R$ 0,00' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="border rounded-3 p-3 bg-light h-100">
+                            <div class="small text-muted fw-semibold">Fechamento do Mês</div>
+                            <div class="fs-4 fw-bold text-primary mt-1">{{ recebido_mes_fmt or 'R$ 0,00' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="small text-muted fw-semibold">Clientes Atendidas</div>
+                            <div class="fs-4 fw-bold mt-1">{{ total_atendidas or 0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="small text-muted fw-semibold">Clientes Cancelados</div>
+                            <div class="fs-4 fw-bold text-danger mt-1">{{ total_canceladas or 0 }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="border rounded-3 p-3 bg-white" style="height: 210px;">
+                    <canvas id="graficoAtendidasCanceladas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AGENDAMENTOS -->
+    <div class="card-studio p-4 mb-4">
+        <h5 class="fw-bold mb-3">Agendamentos</h5>
+
+        <form action="{{ url_for('admin_adicionar_agendamento') }}" method="POST" id="form-agendamento-admin" class="row g-2 align-items-end mb-4 pb-3 border-bottom">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Cliente</label>
+                <input type="text" name="cliente_nome" class="form-control form-control-sm" placeholder="Nome da cliente" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">WhatsApp</label>
+                <input type="text" name="cliente_whatsapp" class="form-control form-control-sm" placeholder="(31) 99999-9999" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Data</label>
+                <input type="date" name="data" class="form-control form-control-sm" min="2026-01-01" max="2035-12-31" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Horário</label>
+                <input type="text" name="horario" list="lista-horarios-admin" class="form-control form-control-sm" placeholder="10:30" required>
+                <datalist id="lista-horarios-admin">
+                    {% for h in horarios %}
+                        <option value="{{ h }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+
+            <div class="col-12 mt-2">
+                <label class="form-label small fw-semibold d-block mb-1">Serviços (pode marcar mais de um)</label>
+                <div class="border rounded-3 p-2 bg-light">
+                    <div class="row g-2">
+                        {% for s in servicos %}
+                        <div class="col-sm-6 col-lg-4">
+                            <div class="form-check bg-white border rounded-2 px-3 py-1 h-100">
+                                <input class="form-check-input checkbox-servico-admin"
+                                       type="checkbox"
+                                       name="servicos_nomes"
+                                       value="{{ s.nome }}"
+                                       data-preco="{{ s.preco }}"
+                                       data-nome="{{ s.nome }}"
+                                       id="srv_admin_{{ s.id }}">
+                                <label class="form-check-label small w-100 ms-1" for="srv_admin_{{ s.id }}" style="cursor: pointer;">
+                                    <span class="fw-semibold">{{ s.nome }}</span>
+                                    <span class="text-muted">({{ s.preco }})</span>
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 pt-2 border-top small">
+                        <span id="resumo-servicos-admin" class="text-muted">Nenhum serviço selecionado.</span>
+                        <span class="fw-bold">Total: <span id="total-servicos-admin" class="text-success">R$ 0,00</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mt-2">
+                <label class="form-label small fw-semibold">Status Inicial</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="Confirmado" selected>Confirmado</option>
+                    <option value="Pendente">Pendente</option>
+                </select>
+            </div>
+            <div class="col-md-4 mt-2">
+                <button type="submit" class="btn btn-studio btn-sm w-100">+ Agendar Cliente</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Cliente</th>
+                        <th>WhatsApp</th>
+                        <th>Serviço(s)</th>
+                        <th>Data / Hora</th>
+                        <th>Status</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ag in agendamentos %}
+                    {% set alerta = alertas_24h.get(ag.id) if alertas_24h else None %}
+                    <tr class="{{ 'table-danger' if alerta else '' }}">
+                        <td class="fw-semibold">
+                            {{ ag.cliente_nome }}
+                            {% if alerta %}<span class="badge text-bg-danger ms-1">≤ 24h</span>{% endif %}
+                        </td>
+                        <td>{{ ag.cliente_whatsapp }}</td>
+                        <td>{{ ag.servico_nome }}</td>
+                        <td>{{ ag.data }} às <strong>{{ ag.horario }}</strong></td>
+                        <td>
+                            {% if ag.status == 'Confirmado' %}
+                                <span class="badge text-bg-success">Confirmado</span>
+                            {% elif ag.status == 'Concluido' %}
+                                <span class="badge text-bg-primary">Concluído</span>
+                            {% elif ag.status == 'Cancelado' %}
+                                <span class="badge text-bg-danger">Cancelado</span>
+                            {% else %}
+                                <span class="badge text-bg-warning">Pendente</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                {% if alerta %}
+                                    <button type="button"
+                                            class="btn btn-sm btn-alerta-24h fw-semibold"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalAlerta24h"
+                                            data-cliente="{{ ag.cliente_nome }}"
+                                            data-servico="{{ ag.servico_nome }}"
+                                            data-data="{{ ag.data }}"
+                                            data-horario="{{ ag.horario }}"
+                                            data-confirmar-url="{{ alerta.wa_confirmar_url or '' }}"
+                                            data-cancelar-url="{{ alerta.wa_cancelar_url or '' }}">
+                                        Alerta 24h
+                                    </button>
+                                {% endif %}
+                                <form action="{{ url_for('atualizar_agendamento', agendamento_id=ag.id, novo_status='Confirmado') }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Confirmar</button>
+                                </form>
+                                <form action="{{ url_for('atualizar_agendamento', agendamento_id=ag.id, novo_status='Concluido') }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Concluir</button>
+                                </form>
+                                <form action="{{ url_for('atualizar_agendamento', agendamento_id=ag.id, novo_status='Cancelado') }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Nenhum agendamento ainda.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- BLOQUEIO DE HORÁRIOS -->
+    <div class="card-studio p-4 mb-4">
+        <h5 class="fw-bold mb-3">Bloqueio de Horários</h5>
+        <form action="{{ url_for('adicionar_bloqueio') }}" method="POST" class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Data</label>
+                <input type="date" name="data" class="form-control form-control-sm" min="2026-01-01" max="2035-12-31" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Horário</label>
+                <select name="horario" class="form-select form-select-sm" required>
+                    <option value="DIA_TODO">Dia inteiro</option>
+                    {% for h in horarios %}
+                        <option value="{{ h }}">{{ h }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Motivo</label>
+                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ex: Compromisso">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-studio btn-sm w-100">Bloquear</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Data</th>
+                        <th>Horário</th>
+                        <th>Motivo</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bloqueios %}
+                    <tr>
+                        <td>{{ b.data }}</td>
+                        <td>{{ 'Dia inteiro' if b.horario == 'DIA_TODO' else b.horario }}</td>
+                        <td>{{ b.motivo or 'Indisponível' }}</td>
+                        <td class="text-end">
+                            <form action="{{ url_for('excluir_bloqueio', bloqueio_id=b.id) }}" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Desbloquear</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-2">Sem bloqueios.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SERVIÇOS -->
+    <div class="card-studio p-4 mb-4">
+        <h5 class="fw-bold mb-3">Serviços e Valores</h5>
+        <form action="{{ url_for('adicionar_servico') }}" method="POST" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Novo Serviço</label>
+                <input type="text" name="nome" class="form-control form-control-sm" placeholder="Ex: Blindagem" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Valor</label>
+                <input type="text" name="preco" class="form-control form-control-sm" placeholder="Ex: R$ 70,00" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Duração</label>
+                <input type="text" name="duracao" class="form-control form-control-sm" placeholder="Ex: 1h30" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-studio btn-sm w-100">+ Adicionar</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Serviço</th>
+                        <th style="width: 150px;">Valor</th>
+                        <th style="width: 130px;">Duração</th>
+                        <th class="text-end" style="width: 160px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in servicos %}
+                    <tr>
+                        <td><input type="text" name="nome" value="{{ s.nome }}" class="form-control form-control-sm" form="form-srv-{{ s.id }}" required></td>
+                        <td><input type="text" name="preco" value="{{ s.preco }}" class="form-control form-control-sm" form="form-srv-{{ s.id }}" required></td>
+                        <td><input type="text" name="duracao" value="{{ s.duracao }}" class="form-control form-control-sm" form="form-srv-{{ s.id }}" required></td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <form id="form-srv-{{ s.id }}" action="{{ url_for('editar_servico', servico_id=s.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-success">Salvar</button>
+                                </form>
+                                <form action="{{ url_for('excluir_servico', servico_id=s.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- GALERIA -->
+    <div class="card-studio p-4 mb-4">
+        <h5 class="fw-bold mb-3">Galeria de Fotos e Vídeos</h5>
+        <form action="{{ url_for('admin_upload') }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Título</label>
+                <input type="text" name="titulo" class="form-control form-control-sm" placeholder="Ex: Alongamento amendoado">
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Arquivo (Foto ou Vídeo)</label>
+                <input type="file" name="arquivo" class="form-control form-control-sm" accept="image/*,video/*" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-studio btn-sm w-100">Publicar</button>
+            </div>
+        </form>
+
+        <div class="row g-3">
+            {% for item in midias %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="border rounded-3 p-2 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        {% if item.tipo == 'video' %}
+                            <video src="{{ url_for('static', filename=item.caminho) }}" class="w-100 rounded-2 mb-2" style="height: 130px; object-fit: cover;" muted></video>
+                        {% else %}
+                            <img src="{{ url_for('static', filename=item.caminho) }}" alt="{{ item.titulo }}" class="w-100 rounded-2 mb-2" style="height: 130px; object-fit: cover;">
+                        {% endif %}
+                        <p class="small fw-semibold mb-1 text-truncate">{{ item.titulo }}</p>
+                    </div>
+                    <form action="{{ url_for('excluir_midia', midia_id=item.id) }}" method="POST">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">Excluir</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- CORES, DADOS E FOLGAS DO ESTÚDIO -->
+    <div class="card-studio p-4">
+        <h5 class="fw-bold mb-3">Personalizar Cores, Dados e Folgas</h5>
+        <form action="{{ url_for('admin_personalizar') }}" method="POST" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Nome do Estúdio</label>
+                <input type="text" name="nome" value="{{ estudio.nome }}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">WhatsApp</label>
+                <input type="text" name="whatsapp" value="{{ estudio.whatsapp }}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Endereço</label>
+                <input type="text" name="endereco" value="{{ estudio.endereco }}" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-sm-4">
+                <label class="form-label small fw-semibold">Cor Principal</label>
+                <input type="color" name="cor_primaria" value="{{ estudio.cor_primaria }}" class="form-control form-control-color w-100">
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label small fw-semibold">Cor Secundária</label>
+                <input type="color" name="cor_secundaria" value="{{ estudio.cor_secundaria }}" class="form-control form-control-color w-100">
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label small fw-semibold">Cor de Fundo</label>
+                <input type="color" name="cor_fundo" value="{{ estudio.cor_fundo }}" class="form-control form-control-color w-100">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Nova Logo (opcional)</label>
+                <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold d-block mb-1">Dias de Folga</label>
+                {% set folgas_set = estudio.lista_dias_folga() %}
+                <div class="d-flex flex-wrap gap-2 small">
+                    <label><input type="checkbox" name="dias_folga" value="6" {{ 'checked' if 6 in folgas_set }}> Dom</label>
+                    <label><input type="checkbox" name="dias_folga" value="0" {{ 'checked' if 0 in folgas_set }}> Seg</label>
+                    <label><input type="checkbox" name="dias_folga" value="1" {{ 'checked' if 1 in folgas_set }}> Ter</label>
+                    <label><input type="checkbox" name="dias_folga" value="2" {{ 'checked' if 2 in folgas_set }}> Qua</label>
+                    <label><input type="checkbox" name="dias_folga" value="3" {{ 'checked' if 3 in folgas_set }}> Qui</label>
+                    <label><input type="checkbox" name="dias_folga" value="4" {{ 'checked' if 4 in folgas_set }}> Sex</label>
+                    <label><input type="checkbox" name="dias_folga" value="5" {{ 'checked' if 5 in folgas_set }}> Sáb</label>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-studio btn-sm px-4">Salvar Personalização</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL ALERTA 24H -->
+<div class="modal fade" id="modalAlerta24h" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold">Alerta de 24h • WhatsApp</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1"><strong>Cliente:</strong> <span id="alerta24hCliente"></span></p>
+                <p class="mb-1"><strong>Serviço(s):</strong> <span id="alerta24hServico"></span></p>
+                <p class="mb-3"><strong>Data / Hora:</strong> <span id="alerta24hDataHora"></span></p>
+                <div class="d-grid gap-2">
+                    <a id="btnWaConfirmar24h" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-semibold">
+                        Enviar Confirmação no WhatsApp
+                    </a>
+                    <a id="btnWaCancelar24h" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-danger fw-semibold">
+                        Enviar Cancelamento no WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkboxesAdmin = Array.from(document.querySelectorAll('.checkbox-servico-admin'));
+        const resumoAdmin = document.getElementById('resumo-servicos-admin');
+        const totalAdmin = document.getElementById('total-servicos-admin');
+        const formAdmin = document.getElementById('form-agendamento-admin');
+
+        function parseMoedaBrAdmin(texto) {
+            if (!texto) return 0;
+            const match = String(texto).match(/(\d+(?:[.,]\d{1,2})?)/);
+            if (!match) return 0;
+            let bruto = match[1];
+            if (bruto.includes(',') && bruto.includes('.')) bruto = bruto.replace(/\./g, '').replace(',', '.');
+            else if (bruto.includes(',')) bruto = bruto.replace(',', '.');
+            const val = parseFloat(bruto);
+            return Number.isNaN(val) ? 0 : val;
+        }
+
+        function formatarMoedaBrAdmin(valor) {
+            return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function atualizarResumoAdmin() {
+            if (!resumoAdmin || !totalAdmin) return;
+            const marcados = checkboxesAdmin.filter(cb => cb.checked);
+            const soma = marcados.reduce((acc, cb) => acc + parseMoedaBrAdmin(cb.dataset.preco), 0);
+            totalAdmin.textContent = formatarMoedaBrAdmin(soma);
+            if (marcados.length === 0) {
+                resumoAdmin.className = 'text-muted';
+                resumoAdmin.textContent = 'Nenhum serviço selecionado.';
+            } else {
+                resumoAdmin.className = 'text-dark fw-semibold';
+                resumoAdmin.textContent = marcados.map(cb => cb.dataset.nome).join(' + ');
+            }
+        }
+
+        checkboxesAdmin.forEach(cb => cb.addEventListener('change', atualizarResumoAdmin));
+
+        if (formAdmin) {
+            formAdmin.addEventListener('submit', function (e) {
+                if (!checkboxesAdmin.some(cb => cb.checked) && resumoAdmin) {
+                    e.preventDefault();
+                    resumoAdmin.className = 'text-danger fw-semibold';
+                    resumoAdmin.textContent = 'Selecione pelo menos um serviço antes de agendar.';
+                }
+            });
+        }
+
+        const canvas = document.getElementById('graficoAtendidasCanceladas');
+        if (canvas && typeof Chart !== 'undefined') {
+            new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Atendidas', 'Cancelados'],
+                    datasets: [{
+                        data: [{{ total_atendidas or 0 }}, {{ total_canceladas or 0 }}],
+                        backgroundColor: ['#198754', '#dc3545'],
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        const modalAlerta = document.getElementById('modalAlerta24h');
+        if (modalAlerta) {
+            modalAlerta.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                if (!trigger) return;
+                document.getElementById('alerta24hCliente').textContent = trigger.getAttribute('data-cliente') || '';
+                document.getElementById('alerta24hServico').textContent = trigger.getAttribute('data-servico') || '';
+                document.getElementById('alerta24hDataHora').textContent = `${trigger.getAttribute('data-data') || ''} às ${trigger.getAttribute('data-horario') || ''}`;
+                const cUrl = trigger.getAttribute('data-confirmar-url') || '#';
+                const xUrl = trigger.getAttribute('data-cancelar-url') || '#';
+                document.getElementById('btnWaConfirmar24h').href = cUrl;
+                document.getElementById('btnWaCancelar24h').href = xUrl;
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}ClickStudio — Sistema de Agendamento para Pequenos Estúdios{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center gy-4 py-3">
+            <div class="col-lg-7">
+                <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-3">
+                    {{ dias_teste }} dias grátis • Plano único de {{ preco_mensal }}/mês
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    Seu estúdio com link de agendamento próprio e controle financeiro sem complicação
+                </h1>
+                <p class="lead mb-4" style="color: var(--cor-texto-suave);">
+                    Feito para estúdios de unhas, cílios, sobrancelhas, estética e barbearia. Escolha as cores da sua marca, divulgue seu link e deixe suas clientes agendarem sozinhas.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('cadastro') }}" class="btn btn-studio btn-lg px-4">
+                        Começar {{ dias_teste }} Dias Grátis
+                    </a>
+                    {% if estudio_demo %}
+                        <a href="{{ url_for('vitrine_estudio', slug=estudio_demo.slug) }}" class="btn btn-outline-studio btn-lg px-4">
+                            Ver Exemplo na Prática
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card-studio p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold">Plano Estúdio Pro</span>
+                        <span class="badge text-bg-success">{{ dias_teste }} dias grátis</span>
+                    </div>
+                    <div class="display-6 fw-bold mb-1" style="color: var(--cor-primaria);">
+                        {{ preco_mensal }}<span class="fs-6 fw-normal text-muted">/mês</span>
+                    </div>
+                    <p class="small text-muted mb-4">Sem fidelidade • Cancele quando quiser</p>
+                    <ul class="list-unstyled small mb-4 d-grid gap-2">
+                        <li>✔ Link público exclusivo com as cores e logo do seu estúdio</li>
+                        <li>✔ Agendamento com múltiplos serviços e soma automática</li>
+                        <li>✔ Bloqueio de horários, dias de folga e alerta 24h no WhatsApp</li>
+                        <li>✔ Fechamento financeiro semanal e mensal + gráfico</li>
+                        <li>✔ Portfólio de fotos e vídeos gerenciável pelo celular</li>
+                    </ul>
+                    <a href="{{ url_for('cadastro') }}" class="btn btn-studio w-100 py-2">
+                        Criar Conta do Meu Estúdio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card-studio p-4 h-100">
+                    <h5 class="fw-bold">1. Sua Marca e Cores</h5>
+                    <p class="text-muted small mb-0">
+                        Na hora de criar sua conta, você escolhe as cores do seu site, envia sua logo e cadastra seus serviços, valores e duração.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card-studio p-4 h-100">
+                    <h5 class="fw-bold">2. Agenda Organizada</h5>
+                    <p class="text-muted small mb-0">
+                        Evite choques de horário, respeite suas folgas e receba alerta 24h antes de cada atendimento para confirmar ou reagendar no WhatsApp.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card-studio p-4 h-100">
+                    <h5 class="fw-bold">3. Fechamento Automático</h5>
+                    <p class="text-muted small mb-0">
+                        Ao concluir um atendimento, o sistema soma automaticamente o valor no fechamento da semana e do mês.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

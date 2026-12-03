@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Acesso Master' if modo_master else 'Entrar' }} — ClickStudio{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card-studio p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold">{{ 'Painel Master ClickStudio' if modo_master else 'Entrar no Meu Estúdio' }}</h3>
+                    <p class="text-muted small mb-0">
+                        {{ 'Acesso exclusivo do administrador da plataforma.' if modo_master else 'Gerencie sua agenda, serviços, galeria e financeiro.' }}
+                    </p>
+                </div>
+
+                <form action="{{ url_for('master_login') if modo_master else url_for('login') }}" method="POST" class="d-grid gap-3">
+                    <div>
+                        <label class="form-label fw-semibold">Usuário</label>
+                        <input type="text" name="usuario" class="form-control" required autofocus>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold">Senha</label>
+                        <input type="password" name="senha" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-studio w-100 py-2">Entrar</button>
+                </form>
+
+                {% if not modo_master %}
+                <div class="text-center mt-4 small text-muted">
+                    Ainda não tem estúdio cadastrado? <a href="{{ url_for('cadastro') }}" class="fw-semibold text-decoration-none">Criar agora</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+{% block title %}Painel Master — ClickStudio{% endblock %}
+
+{% block extra_css %}
+<style>
+    body.master-theme {
+        background-color: #070b14 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.master-theme .navbar-studio {
+        background-color: #0d1322 !important;
+        border-bottom: 1px solid rgba(0, 180, 255, 0.25) !important;
+    }
+
+    body.master-theme .navbar-studio .nav-link,
+    body.master-theme .navbar-studio .navbar-brand {
+        color: #38bdf8 !important;
+    }
+
+    body.master-theme .card-studio {
+        background-color: #0e1628 !important;
+        border: 1px solid rgba(14, 165, 233, 0.28) !important;
+        color: #f8fafc !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    body.master-theme .table {
+        color: #e2e8f0 !important;
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: rgba(14, 165, 233, 0.08);
+        --bs-table-color: #e2e8f0;
+    }
+
+    body.master-theme .table thead.table-light th {
+        background-color: #080d19 !important;
+        color: #38bdf8 !important;
+        border-bottom: 1px solid rgba(14, 165, 233, 0.35) !important;
+    }
+
+    body.master-theme .table td,
+    body.master-theme .table th {
+        border-color: rgba(148, 163, 184, 0.14) !important;
+    }
+
+    body.master-theme .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    body.master-theme footer {
+        background-color: #0d1322 !important;
+        border-top: 1px solid rgba(0, 180, 255, 0.2) !important;
+        color: #94a3b8 !important;
+    }
+
+    .btn-azul-aceso {
+        background-color: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    .btn-azul-aceso:hover {
+        background-color: #00b4ff;
+        border-color: #00b4ff;
+        color: #05080f;
+    }
+
+    .cred-box {
+        background-color: #070b14;
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+    }
+
+    body.master-theme .modal-content {
+        background-color: #0e1628;
+        color: #f8fafc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    body.master-theme .form-control,
+    body.master-theme .form-select {
+        background-color: #070b14;
+        color: #f8fafc;
+        border-color: rgba(148, 163, 184, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.body.classList.add('master-theme');
+    });
+</script>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-0" style="color: #00b4ff;">Painel Master • ClickStudio</h2>
+            <small class="text-muted">Controle central de estúdios, acessos de suporte e assinaturas ({{ preco_mensal }}/mês)</small>
+        </div>
+        <a href="{{ url_for('cadastro') }}" class="btn btn-azul-aceso btn-sm px-3">+ Novo Estúdio</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card-studio p-3">
+                <div class="small text-muted fw-semibold">Estúdios Ativos</div>
+                <div class="fs-3 fw-bold text-success">{{ ativos }}</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card-studio p-3">
+                <div class="small text-muted fw-semibold">Em Teste Grátis</div>
+                <div class="fs-3 fw-bold" style="color: #38bdf8;">{{ em_teste }}</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card-studio p-3">
+                <div class="small text-muted fw-semibold">MRR Estimado</div>
+                <div class="fs-3 fw-bold" style="color: #00b4ff;">{{ mrr_estimado_fmt }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-studio p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Estúdio / Dona</th>
+                        <th>Acesso (Suporte)</th>
+                        <th>Criação</th>
+                        <th>Status / Dias</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for est in estudios %}
+                    <tr>
+                        <td class="fw-bold" style="color: #38bdf8;">#{{ est.id }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ est.nome }}</div>
+                            <div class="small text-muted">{{ est.dona_nome }} • {{ est.whatsapp }}</div>
+                            <a href="{{ url_for('vitrine_estudio', slug=est.slug) }}" target="_blank" class="small text-decoration-none" style="color: #38bdf8;">
+                                /s/{{ est.slug }}
+                            </a>
+                        </td>
+                        <td>
+                            <div class="cred-box">
+                                <div><strong>Usuário:</strong> <code>{{ est.usuario }}</code></div>
+                                <div>
+                                    <strong>Senha:</strong>
+                                    {% if est.senha_suporte %}
+                                        <code>{{ est.senha_suporte }}</code>
+                                    {% else %}
+                                        <span class="text-muted">Hash ativo (defina em Editar)</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="small">
+                            {% if est.criado_em %}
+                                {{ est.criado_em.strftime('%d/%m/%Y') }}<br>
+                                <span class="text-muted">{{ est.criado_em.strftime('%H:%M') }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if est.assinatura_valida %}
+                                <span class="badge text-bg-success">{{ est.status_assinatura }}</span>
+                                <div class="small text-muted mt-1">{{ est.dias_restantes }} dia(s)</div>
+                            {% else %}
+                                <span class="badge text-bg-danger">vencido/bloqueado</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <form action="{{ url_for('master_acessar_estudio', estudio_id=est.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-azul-aceso">Entrar no Painel</button>
+                                </form>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-info btn-editar-estudio"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEditarEstudio"
+                                        data-id="{{ est.id }}"
+                                        data-nome="{{ est.nome }}"
+                                        data-dona="{{ est.dona_nome }}"
+                                        data-whatsapp="{{ est.whatsapp }}"
+                                        data-endereco="{{ est.endereco }}"
+                                        data-usuario="{{ est.usuario }}"
+                                        data-senha-suporte="{{ est.senha_suporte or '' }}"
+                                        data-status="{{ est.status_assinatura }}"
+                                        data-dias="{{ est.dias_restantes }}"
+                                        data-action="{{ url_for('master_editar_estudio', estudio_id=est.id) }}">
+                                    Editar
+                                </button>
+
+                                <form action="{{ url_for('master_renovar_estudio', estudio_id=est.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">+30d</button>
+                                </form>
+
+                                <form action="{{ url_for('master_bloquear_estudio', estudio_id=est.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Bloquear</button>
+                                </form>
+
+                                <form action="{{ url_for('master_excluir_estudio', estudio_id=est.id) }}" method="POST"
+                                      onsubmit="return confirm('Excluir o estúdio {{ est.nome }} e todos os dados dele?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Nenhum estúdio cadastrado ainda.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ESTÚDIO -->
+<div class="modal fade" id="modalEditarEstudio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formEditarEstudio" method="POST">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold" style="color: #00b4ff;">Editar Estúdio #<span id="editEstudioId"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nome do Estúdio</label>
+                        <input type="text" name="nome" id="editNome" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Responsável / Dona</label>
+                        <input type="text" name="dona_nome" id="editDona" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">WhatsApp</label>
+                        <input type="text" name="whatsapp" id="editWhatsapp" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Endereço</label>
+                        <input type="text" name="endereco" id="editEndereco" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Usuário de Login</label>
+                        <input type="text" name="usuario" id="editUsuario" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Nova Senha (deixe em branco para manter)</label>
+                        <input type="text" name="nova_senha" id="editNovaSenha" class="form-control form-control-sm" placeholder="Digite apenas se quiser alterar">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Status da Assinatura</label>
+                        <select name="status_assinatura" id="editStatus" class="form-select form-select-sm">
+                            <option value="teste">teste</option>
+                            <option value="ativo">ativo</option>
+                            <option value="bloqueado">bloqueado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Dias de Validade a partir de hoje</label>
+                        <input type="number" min="0" max="3650" name="dias_validade" id="editDias" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-azul-aceso px-4">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalEditarEstudio');
+        if (!modalEl) return;
+
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+
+            document.getElementById('formEditarEstudio').action = btn.getAttribute('data-action');
+            document.getElementById('editEstudioId').textContent = btn.getAttribute('data-id') || '';
+            document.getElementById('editNome').value = btn.getAttribute('data-nome') || '';
+            document.getElementById('editDona').value = btn.getAttribute('data-dona') || '';
+            document.getElementById('editWhatsapp').value = btn.getAttribute('data-whatsapp') || '';
+            document.getElementById('editEndereco').value = btn.getAttribute('data-endereco') || '';
+            document.getElementById('editUsuario').value = btn.getAttribute('data-usuario') || '';
+            document.getElementById('editNovaSenha').value = btn.getAttribute('data-senha-suporte') || '';
+            document.getElementById('editStatus').value = btn.getAttribute('data-status') || 'teste';
+            document.getElementById('editDias').value = btn.getAttribute('data-dias') || '10';
+        });
+    });
+</script>
+{% endblock %}
