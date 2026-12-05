@@ -52,7 +52,7 @@ ph = PasswordHasher()
 # Credenciais do Super Admin (Dono do SaaS)
 MASTER_USER = os.getenv('MASTER_USER', 'LungAdmin')
 MASTER_HASH = ph.hash(os.getenv('MASTER_PASS', 'ClickStudio@2026'))
-WHATSAPP_SUPORTE = os.getenv('WHATSAPP_SUPORTE', '5531999999999')
+WHATSAPP_SUPORTE = os.getenv('WHATSAPP_SUPORTE', '5531972148479')
 
 # Controle simples contra força bruta no login (em memória)
 TENTATIVAS_LOGIN = {}

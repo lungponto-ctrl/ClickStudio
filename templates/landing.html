@@ -2,25 +2,152 @@
 {% block title %}ClickStudio — Sistema de Agendamento para Pequenos Estúdios{% endblock %}
 
 {% block content %}
+<style>
+    .cs-hero-badge {
+        animation: csFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-hero-title {
+        animation: csFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+        letter-spacing: -0.02em;
+    }
+
+    .cs-hero-lead {
+        animation: csFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+
+    .cs-hero-actions {
+        animation: csFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+    }
+
+    .cs-cta-pulse {
+        position: relative;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        animation: csSoftPulse 2.8s ease-in-out infinite;
+    }
+
+    .cs-cta-pulse:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.22);
+        animation-play-state: paused;
+    }
+
+    .cs-card-anim {
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cs-card-anim:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 34px -12px rgba(0, 0, 0, 0.14);
+    }
+
+    .cs-plan-highlight {
+        position: relative;
+        animation: csFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+        border: 1px solid color-mix(in srgb, var(--cor-primaria, #d63384) 30%, transparent);
+    }
+
+    .cs-reveal {
+        opacity: 0;
+        transform: translateY(24px);
+        transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: var(--cs-delay, 0ms);
+    }
+
+    .cs-reveal.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .cs-gallery-card {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.12);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cs-gallery-card:hover {
+        transform: translateY(-5px) scale(1.015);
+        box-shadow: 0 16px 30px -10px rgba(0, 0, 0, 0.18);
+    }
+
+    .cs-gallery-frame {
+        aspect-ratio: 4 / 3;
+        width: 100%;
+        overflow: hidden;
+        background-color: #f8f3f6;
+    }
+
+    .cs-gallery-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cs-gallery-card:hover .cs-gallery-frame img {
+        transform: scale(1.06);
+    }
+
+    @keyframes csFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes csSoftPulse {
+        0%, 100% {
+            box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-primaria, #d63384) 35%, transparent);
+        }
+        50% {
+            box-shadow: 0 0 0 10px color-mix(in srgb, var(--cor-primaria, #d63384) 0%, transparent);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cs-hero-badge,
+        .cs-hero-title,
+        .cs-hero-lead,
+        .cs-hero-actions,
+        .cs-cta-pulse,
+        .cs-plan-highlight,
+        .cs-reveal,
+        .cs-gallery-card,
+        .cs-gallery-frame img {
+            animation: none !important;
+            transition: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+</style>
+
 <section class="py-5">
     <div class="container">
         <div class="row align-items-center gy-4 py-3">
             <div class="col-lg-7">
-                <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-3">
+                <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-3 cs-hero-badge">
                     {{ dias_teste }} dias grátis • Plano único de {{ preco_mensal }}/mês
                 </span>
-                <h1 class="display-5 fw-bold mb-3">
+                <h1 class="display-5 fw-bold mb-3 cs-hero-title">
                     Seu estúdio com link de agendamento próprio e controle financeiro sem complicação
                 </h1>
-                <p class="lead mb-4" style="color: var(--cor-texto-suave);">
+                <p class="lead mb-4 cs-hero-lead" style="color: var(--cor-texto-suave);">
                     Feito para estúdios de unhas, cílios, sobrancelhas, estética e barbearia. Escolha as cores da sua marca, divulgue seu link e deixe suas clientes agendarem sozinhas.
                 </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{{ url_for('cadastro') }}" class="btn btn-studio btn-lg px-4">
+                <div class="d-flex flex-wrap gap-3 cs-hero-actions">
+                    <a href="{{ url_for('cadastro') }}" class="btn btn-studio btn-lg px-4 cs-cta-pulse">
                         Começar {{ dias_teste }} Dias Grátis
                     </a>
                     {% if estudio_demo %}
-                        <a href="{{ url_for('vitrine_estudio', slug=estudio_demo.slug) }}" class="btn btn-outline-studio btn-lg px-4">
+                        <a href="{{ url_for('vitrine_estudio', slug=estudio_demo.slug) }}" class="btn btn-outline-studio btn-lg px-4 cs-card-anim">
                             Ver Exemplo na Prática
                         </a>
                     {% endif %}
@@ -28,7 +155,7 @@
             </div>
 
             <div class="col-lg-5">
-                <div class="card-studio p-4">
+                <div class="card-studio p-4 cs-plan-highlight cs-card-anim">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <span class="fw-bold">Plano Estúdio Pro</span>
                         <span class="badge text-bg-success">{{ dias_teste }} dias grátis</span>
@@ -56,24 +183,24 @@
 <section class="py-4">
     <div class="container">
         <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card-studio p-4 h-100">
+            <div class="col-md-4 cs-reveal" style="--cs-delay: 0ms;">
+                <div class="card-studio p-4 h-100 cs-card-anim">
                     <h5 class="fw-bold">1. Sua Marca e Cores</h5>
                     <p class="text-muted small mb-0">
                         Na hora de criar sua conta, você escolhe as cores do seu site, envia sua logo e cadastra seus serviços, valores e duração.
                     </p>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="card-studio p-4 h-100">
+            <div class="col-md-4 cs-reveal" style="--cs-delay: 120ms;">
+                <div class="card-studio p-4 h-100 cs-card-anim">
                     <h5 class="fw-bold">2. Agenda Organizada</h5>
                     <p class="text-muted small mb-0">
                         Evite choques de horário, respeite suas folgas e receba alerta 24h antes de cada atendimento para confirmar ou reagendar no WhatsApp.
                     </p>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="card-studio p-4 h-100">
+            <div class="col-md-4 cs-reveal" style="--cs-delay: 240ms;">
+                <div class="card-studio p-4 h-100 cs-card-anim">
                     <h5 class="fw-bold">3. Fechamento Automático</h5>
                     <p class="text-muted small mb-0">
                         Ao concluir um atendimento, o sistema soma automaticamente o valor no fechamento da semana e do mês.
@@ -83,4 +210,59 @@
         </div>
     </div>
 </section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-4 cs-reveal" style="--cs-delay: 0ms;">
+            <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-2">
+                Estúdios que ganham autonomia
+            </span>
+            <h2 class="fw-bold mb-2">Feito para o dia a dia de profissionais da beleza</h2>
+            <p class="text-muted mb-0">
+                Visual moderno e organizado para valorizar seu trabalho no celular e no computador.
+            </p>
+        </div>
+
+        <div class="row g-3 g-md-4">
+            {% for i in range(1, 10) %}
+            <div class="col-6 col-md-4 cs-reveal" style="--cs-delay: {{ (loop.index0 % 3) * 90 }}ms;">
+                <div class="cs-gallery-card">
+                    <div class="cs-gallery-frame">
+                        <img
+                            src="{{ url_for('static', filename='img/' ~ i ~ '.png') }}"
+                            alt="Inspiração de estúdio de beleza {{ i }}"
+                            loading="lazy"
+                            onerror="this.closest('.col-6').style.display='none';"
+                        >
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const items = document.querySelectorAll(".cs-reveal");
+        if (!("IntersectionObserver" in window)) {
+            items.forEach((el) => el.classList.add("is-visible"));
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries, obs) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("is-visible");
+                        obs.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+        );
+
+        items.forEach((el) => observer.observe(el));
+    });
+</script>
 {% endblock %}

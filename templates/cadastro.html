@@ -2,10 +2,66 @@
 {% block title %}Criar Conta — ClickStudio{% endblock %}
 
 {% block content %}
+<style>
+    .cs-cad-card {
+        animation: csCadFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-cad-card .form-control {
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .cs-cad-card .form-control:focus {
+        transform: translateY(-1px);
+    }
+
+    .btn-paleta {
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .btn-paleta:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-paleta.active {
+        font-weight: 600;
+        box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .cs-preview-banner {
+        border-radius: 12px;
+        padding: 12px 16px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    @keyframes csCadFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cs-cad-card,
+        .cs-cad-card .form-control,
+        .btn-paleta,
+        .cs-preview-banner {
+            animation: none !important;
+            transition: none !important;
+            transform: none !important;
+        }
+    }
+</style>
+
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card-studio p-4 p-md-5">
+            <div class="card-studio p-4 p-md-5 cs-cad-card">
                 <div class="text-center mb-4">
                     <span class="badge text-bg-success mb-2">{{ dias_teste }} Dias de Teste Grátis • {{ preco_mensal }}/mês</span>
                     <h2 class="fw-bold">Crie a Conta do Seu Estúdio</h2>
@@ -14,25 +70,25 @@
                     </p>
                 </div>
 
-                <form action="{{ url_for('cadastro') }}" method="POST" enctype="multipart/form-data" class="row g-3">
+                <form id="formCadastroStudio" action="{{ url_for('cadastro') }}" method="POST" enctype="multipart/form-data" class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Nome do Estúdio *</label>
-                        <input type="text" name="nome" class="form-control" required placeholder="Ex: Studio Bela Unha">
+                        <input type="text" id="inputNomeEstudio" name="nome" class="form-control" required placeholder="Ex: Studio Bela Unha">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Seu Nome (Responsável) *</label>
-                        <input type="text" name="dona_nome" class="form-control" required placeholder="Ex: Camila Silva">
+                        <input type="text" id="inputDonaNome" name="dona_nome" class="form-control" required placeholder="Ex: Camila Silva">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">WhatsApp do Estúdio *</label>
-                        <input type="text" name="whatsapp" class="form-control" required placeholder="Ex: (31) 99999-9999">
+                        <input type="text" id="inputWhatsappEstudio" name="whatsapp" class="form-control" required placeholder="Ex: (31) 99999-9999">
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Endereço / Bairro *</label>
-                        <input type="text" name="endereco" class="form-control" required placeholder="Ex: Centro, Betim - MG">
+                        <input type="text" id="inputEnderecoEstudio" name="endereco" class="form-control" required placeholder="Ex: Centro, Betim - MG">
                     </div>
 
                     <div class="col-md-6">
@@ -48,7 +104,7 @@
                     <div class="col-12 pt-2">
                         <label class="form-label fw-semibold d-block mb-2">Escolha as Cores do Seu Estúdio</label>
                         <div class="d-flex flex-wrap gap-2 mb-3">
-                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta"
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-paleta active"
                                     data-primaria="#c2185b" data-secundaria="#880e4f" data-fundo="#fff8fb">
                                 Rosé Glamour
                             </button>
@@ -80,6 +136,17 @@
                                 <input type="color" id="cor_fundo" name="cor_fundo" value="#fff8fb" class="form-control form-control-color w-100">
                             </div>
                         </div>
+
+                        <div id="previewCoresBox" class="cs-preview-banner mt-3 d-flex justify-content-between align-items-center" style="background-color: #fff8fb;">
+                            <div>
+                                <div class="small text-muted">Prévia da sua vitrine</div>
+                                <strong id="previewNomeEstudio">Seu Estúdio</strong>
+                                <span id="previewResponsavel" class="small text-muted ms-1"></span>
+                            </div>
+                            <span id="previewBadgeCor" class="badge px-3 py-2" style="background-color: #c2185b; color: #fff;">
+                                Agendar Agora
+                            </span>
+                        </div>
                     </div>
 
                     <div class="col-md-6">
@@ -101,7 +168,7 @@
                     </div>
 
                     <div class="col-12 pt-3">
-                        <button type="submit" class="btn btn-studio w-100 py-2">
+                        <button type="submit" id="btnSubmitCadastro" class="btn btn-studio w-100 py-2">
                             Criar Meu Estúdio e Iniciar Teste Grátis
                         </button>
                     </div>
@@ -116,12 +183,87 @@
 </div>
 
 <script>
-    document.querySelectorAll('.btn-paleta').forEach(btn => {
-        btn.addEventListener('click', function () {
-            document.getElementById('cor_primaria').value = this.dataset.primaria;
-            document.getElementById('cor_secundaria').value = this.dataset.secundaria;
-            document.getElementById('cor_fundo').value = this.dataset.fundo;
+    (function () {
+        const ADMIN_WHATSAPP = "5531972148479";
+        const corPrimaria = document.getElementById("cor_primaria");
+        const corSecundaria = document.getElementById("cor_secundaria");
+        const corFundo = document.getElementById("cor_fundo");
+        const previewBox = document.getElementById("previewCoresBox");
+        const previewBadge = document.getElementById("previewBadgeCor");
+        const previewNome = document.getElementById("previewNomeEstudio");
+        const previewResp = document.getElementById("previewResponsavel");
+
+        const inputNome = document.getElementById("inputNomeEstudio");
+        const inputDona = document.getElementById("inputDonaNome");
+        const inputZap = document.getElementById("inputWhatsappEstudio");
+        const inputEnd = document.getElementById("inputEnderecoEstudio");
+
+        function atualizarPreview() {
+            if (previewBox) previewBox.style.backgroundColor = corFundo.value;
+            if (previewBadge) previewBadge.style.backgroundColor = corPrimaria.value;
+            if (previewNome) {
+                previewNome.textContent = inputNome && inputNome.value.trim()
+                    ? inputNome.value.trim()
+                    : "Seu Estúdio";
+            }
+            if (previewResp) {
+                previewResp.textContent = inputDona && inputDona.value.trim()
+                    ? "• " + inputDona.value.trim()
+                    : "";
+            }
+        }
+
+        document.querySelectorAll(".btn-paleta").forEach((btn) => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".btn-paleta").forEach((b) => b.classList.remove("active"));
+                this.classList.add("active");
+                corPrimaria.value = this.dataset.primaria;
+                corSecundaria.value = this.dataset.secundaria;
+                corFundo.value = this.dataset.fundo;
+                atualizarPreview();
+            });
         });
-    });
+
+        [corPrimaria, corSecundaria, corFundo, inputNome, inputDona].forEach((el) => {
+            if (el) {
+                el.addEventListener("input", atualizarPreview);
+                el.addEventListener("change", atualizarPreview);
+            }
+        });
+
+        const form = document.getElementById("formCadastroStudio");
+        const btnSubmit = document.getElementById("btnSubmitCadastro");
+
+        if (form) {
+            form.addEventListener("submit", function () {
+                if (!form.checkValidity()) return;
+
+                if (btnSubmit) {
+                    btnSubmit.disabled = true;
+                    btnSubmit.textContent = "Criando seu estúdio...";
+                }
+
+                const nomeEstudio = (inputNome?.value || "").trim();
+                const responsavel = (inputDona?.value || "").trim();
+                const zapEstudio = (inputZap?.value || "").trim();
+                const endereco = (inputEnd?.value || "").trim();
+
+                const mensagem = [
+                    "Novo cadastro no ClickStudio!",
+                    `Estúdio: ${nomeEstudio}`,
+                    `Responsável: ${responsavel}`,
+                    `WhatsApp: ${zapEstudio}`,
+                    `Local: ${endereco}`
+                ].join("\n");
+
+                const waUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
+
+                // Abre o WhatsApp em nova aba sem bloquear o envio do formulário
+                window.open(waUrl, "_blank", "noopener,noreferrer");
+            });
+        }
+
+        atualizarPreview();
+    })();
 </script>
 {% endblock %}
