@@ -48,7 +48,7 @@
 
     .cs-reveal {
         opacity: 0;
-        transform: translateY(24px);
+        transform: translateY(22px);
         transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
         transition-delay: var(--cs-delay, 0ms);
     }
@@ -58,41 +58,21 @@
         transform: translateY(0);
     }
 
-    .cs-step-thumb {
-        width: 100%;
-        height: 165px;
+    .cs-step-icon-img {
+        width: 48px;
+        height: 48px;
         object-fit: cover;
         border-radius: 12px;
-        margin-bottom: 14px;
-        display: block;
+        flex-shrink: 0;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
     }
 
-    .cs-strip-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    .cs-mini-foto {
-        width: 68px;
-        height: 68px;
-        object-fit: cover;
-        border-radius: 14px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        transition: transform 0.28s ease;
-    }
-
-    .cs-mini-foto:hover {
-        transform: translateY(-3px) scale(1.04);
-    }
-
-    .cs-feature-photo {
+    .cs-spotlight-img {
         width: 100%;
-        max-height: 340px;
+        max-height: 290px;
         object-fit: cover;
-        border-radius: 18px;
-        box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.18);
+        border-radius: 16px;
+        box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.16);
     }
 
     @keyframes csFadeUp {
@@ -123,8 +103,7 @@
         .cs-cta-pulse,
         .cs-plan-highlight,
         .cs-reveal,
-        .cs-card-anim,
-        .cs-mini-foto {
+        .cs-card-anim {
             animation: none !important;
             transition: none !important;
             opacity: 1 !important;
@@ -146,14 +125,6 @@
                 <p class="lead mb-4 cs-hero-lead" style="color: var(--cor-texto-suave);">
                     Feito para estúdios de unhas, cílios, sobrancelhas, estética e barbearia. Escolha as cores da sua marca, divulgue seu link e deixe suas clientes agendarem sozinhas.
                 </p>
-
-                <div class="cs-strip-row mb-4 cs-hero-actions">
-                    <img src="{{ url_for('static', filename='img/1.png') }}" alt="Unhas decoradas" class="cs-mini-foto" onerror="this.style.display='none'">
-                    <img src="{{ url_for('static', filename='img/2.png') }}" alt="Alongamento e acabamento" class="cs-mini-foto" onerror="this.style.display='none'">
-                    <img src="{{ url_for('static', filename='img/3.png') }}" alt="Esmaltação profissional" class="cs-mini-foto" onerror="this.style.display='none'">
-                    <span class="small text-muted">Portfólio real na palma da mão das suas clientes</span>
-                </div>
-
                 <div class="d-flex flex-wrap gap-3 cs-hero-actions">
                     <a href="{{ url_for('cadastro') }}" class="btn btn-studio btn-lg px-4 cs-cta-pulse">
                         Começar {{ dias_teste }} Dias Grátis
@@ -197,8 +168,10 @@
         <div class="row g-4">
             <div class="col-md-4 cs-reveal" style="--cs-delay: 0ms;">
                 <div class="card-studio p-4 h-100 cs-card-anim">
-                    <img src="{{ url_for('static', filename='img/4.png') }}" alt="Personalização da marca" class="cs-step-thumb" loading="lazy" onerror="this.style.display='none'">
-                    <h5 class="fw-bold">1. Sua Marca e Cores</h5>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="{{ url_for('static', filename='img/1.png') }}" alt="Marca e cores" class="cs-step-icon-img" loading="lazy" onerror="this.style.display='none'">
+                        <h5 class="fw-bold mb-0">1. Sua Marca e Cores</h5>
+                    </div>
                     <p class="text-muted small mb-0">
                         Na hora de criar sua conta, você escolhe as cores do seu site, envia sua logo e cadastra seus serviços, valores e duração.
                     </p>
@@ -206,8 +179,10 @@
             </div>
             <div class="col-md-4 cs-reveal" style="--cs-delay: 120ms;">
                 <div class="card-studio p-4 h-100 cs-card-anim">
-                    <img src="{{ url_for('static', filename='img/5.png') }}" alt="Agenda organizada" class="cs-step-thumb" loading="lazy" onerror="this.style.display='none'">
-                    <h5 class="fw-bold">2. Agenda Organizada</h5>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="{{ url_for('static', filename='img/4.png') }}" alt="Agenda organizada" class="cs-step-icon-img" loading="lazy" onerror="this.style.display='none'">
+                        <h5 class="fw-bold mb-0">2. Agenda Organizada</h5>
+                    </div>
                     <p class="text-muted small mb-0">
                         Evite choques de horário, respeite suas folgas e receba alerta 24h antes de cada atendimento para confirmar ou reagendar no WhatsApp.
                     </p>
@@ -215,8 +190,10 @@
             </div>
             <div class="col-md-4 cs-reveal" style="--cs-delay: 240ms;">
                 <div class="card-studio p-4 h-100 cs-card-anim">
-                    <img src="{{ url_for('static', filename='img/6.png') }}" alt="Fechamento automático" class="cs-step-thumb" loading="lazy" onerror="this.style.display='none'">
-                    <h5 class="fw-bold">3. Fechamento Automático</h5>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="{{ url_for('static', filename='img/7.png') }}" alt="Fechamento automático" class="cs-step-icon-img" loading="lazy" onerror="this.style.display='none'">
+                        <h5 class="fw-bold mb-0">3. Fechamento Automático</h5>
+                    </div>
                     <p class="text-muted small mb-0">
                         Ao concluir um atendimento, o sistema soma automaticamente o valor no fechamento da semana e do mês.
                     </p>
@@ -232,20 +209,18 @@
             <div class="row align-items-center g-4">
                 <div class="col-lg-6">
                     <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-2">
-                        Vitrine profissional
+                        Vitrine do estúdio
                     </span>
-                    <h3 class="fw-bold mb-3">Destaque seus melhores resultados e facilite o agendamento</h3>
-                    <p class="text-muted mb-4">
-                        Em vez de mandar preço e horário um por um no WhatsApp, sua cliente vê seus serviços, escolhe o dia disponível e manda o pedido pronto para o seu WhatsApp.
+                    <h3 class="fw-bold mb-3">Mais profissionalismo no atendimento e menos mensagens soltas</h3>
+                    <p class="text-muted mb-3">
+                        Sua cliente acessa o link do seu estúdio, monta os serviços desejados, escolhe um horário livre e envia tudo organizado para o seu WhatsApp.
                     </p>
-                    <div class="cs-strip-row">
-                        <img src="{{ url_for('static', filename='img/7.png') }}" alt="Detalhe de atendimento 7" class="cs-mini-foto" loading="lazy" onerror="this.style.display='none'">
-                        <img src="{{ url_for('static', filename='img/8.png') }}" alt="Detalhe de atendimento 8" class="cs-mini-foto" loading="lazy" onerror="this.style.display='none'">
-                        <img src="{{ url_for('static', filename='img/9.png') }}" alt="Detalhe de atendimento 9" class="cs-mini-foto" loading="lazy" onerror="this.style.display='none'">
-                    </div>
+                    <a href="{{ url_for('cadastro') }}" class="btn btn-outline-studio px-4">
+                        Testar Grátis por {{ dias_teste }} Dias
+                    </a>
                 </div>
                 <div class="col-lg-6">
-                    <img src="{{ url_for('static', filename='img/2.png') }}" alt="Resultado de estúdio no ClickStudio" class="cs-feature-photo" loading="lazy" onerror="this.style.display='none'">
+                    <img src="{{ url_for('static', filename='img/2.png') }}" alt="Destaque de atendimento no estúdio" class="cs-spotlight-img" loading="lazy" onerror="this.style.display='none'">
                 </div>
             </div>
         </div>
