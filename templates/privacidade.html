@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Política de Privacidade e Termos de Uso — Click Studio{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card-studio p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-2">Política de Privacidade e Termos de Uso</h1>
+                <p class="text-muted small mb-4">
+                    Plataforma <strong>Click Studio</strong> • Operada por <strong>Arkbit Sistemas</strong> • Última atualização: dezembro de 2026
+                </p>
+
+                <h2 class="h5 fw-bold mt-4">1. Quem somos e finalidade da plataforma</h2>
+                <p>
+                    O <strong>Click Studio</strong> é uma plataforma SaaS desenvolvida e operada pela <strong>Arkbit Sistemas</strong>
+                    para criação de vitrines de agendamento, gestão de horários, catálogo de serviços, galeria de mídias
+                    e controle administrativo de estúdios e profissionais.
+                </p>
+
+                <h2 class="h5 fw-bold mt-4">2. Dados coletados no cadastro e no uso</h2>
+                <ul class="mb-0">
+                    <li><strong>Dados do estúdio e responsável:</strong> nome do estúdio, nome da responsável, WhatsApp, endereço, usuário de login, preferências visuais/agenda e logotipo opcional.</li>
+                    <li><strong>Dados de agendamentos e atendimento:</strong> nome e WhatsApp da cliente final, serviço(s) escolhido(s), data, horário e status do atendimento inseridos na vitrine ou no painel administrativo.</li>
+                    <li><strong>Conteúdos enviados:</strong> fotos, vídeos e serviços cadastrados para exibição na vitrine pública do estúdio.</li>
+                </ul>
+
+                <h2 class="h5 fw-bold mt-4">3. Como usamos os dados e WhatsApp</h2>
+                <p>
+                    Utilizamos os dados para operar sua conta, isolar os registros de cada estúdio, exibir sua vitrine pública,
+                    gerar links de atendimento/confirmação no WhatsApp e prestar suporte técnico quando solicitado.
+                    Os links do WhatsApp abrem conversas diretas a partir da ação da usuária ou da cliente.
+                </p>
+
+                <h2 class="h5 fw-bold mt-4">4. Isolamento de dados, backups e segurança</h2>
+                <p>
+                    Cada estúdio opera em seu próprio escopo de dados na plataforma. Mantemos rotinas de backup de banco e arquivos
+                    para reduzir riscos de perda operacional, mas recomendamos que cada estúdio também mantenha controle próprio
+                    sobre informações sensíveis ou solicitações de suas clientes.
+                </p>
+
+                <h2 class="h5 fw-bold mt-4">5. Papel de cada parte nos dados de clientes finais</h2>
+                <p>
+                    Ao utilizar o Click Studio para receber agendamentos, o estúdio cadastrado atua como responsável pelo uso
+                    das informações de suas próprias clientes para fins de agendamento e atendimento, devendo utilizá-las
+                    de forma responsável e em conformidade com a legislação aplicável (incluindo a LGPD).
+                </p>
+
+                <h2 class="h5 fw-bold mt-4">6. Teste grátis, assinatura e exclusão de dados</h2>
+                <p>
+                    Novos cadastros contam com período inicial de <strong>{{ dias_teste }} dias</strong> de teste e plano mensal
+                    de referência de <strong>{{ preco_mensal }}</strong>. Caso deseje corrigir dados, solicitar exclusão de conta
+                    ou tirar dúvidas sobre privacidade, fale com o suporte da <strong>Arkbit Sistemas</strong>.
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ url_for('cadastro') }}" class="btn btn-studio btn-sm px-3">Voltar ao Cadastro</a>
+                    <a href="{{ url_for('landing') }}" class="btn btn-outline-secondary btn-sm px-3">Ir para o Início</a>
+                    {% if whatsapp_suporte %}
+                        <a href="https://wa.me/{{ whatsapp_suporte }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm px-3">
+                            Falar com o Suporte
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

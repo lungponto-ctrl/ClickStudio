@@ -350,8 +350,11 @@ def obter_valor_agendamento(agendamento, mapa_servicos=None):
     partes = [p.strip() for p in texto.split(' + ') if p.strip()]
     total = 0.0
     for parte in partes:
+        parte_exata = parte.lower()
         nome_limpo = re.sub(r'\s*\([^)]*\)\s*$', '', parte).strip().lower()
-        if mapa_servicos and nome_limpo in mapa_servicos and mapa_servicos[nome_limpo] > 0:
+        if mapa_servicos and parte_exata in mapa_servicos and mapa_servicos[parte_exata] > 0:
+            total += mapa_servicos[parte_exata]
+        elif mapa_servicos and nome_limpo in mapa_servicos and mapa_servicos[nome_limpo] > 0:
             total += mapa_servicos[nome_limpo]
         else:
             total += extrair_valor_moeda(parte)
@@ -383,6 +386,8 @@ def calcular_metricas_e_alertas_admin(estudio, agendamentos, servicos):
 
     mapa_servicos = {s.nome.strip().lower(): extrair_valor_moeda(s.preco) for s in servicos}
 
+    total_agendamentos = len(agendamentos)
+    agendamentos_concluidos = []
     total_atendidas = 0
     total_canceladas = 0
     recebido_semana = 0.0
@@ -394,6 +399,7 @@ def calcular_metricas_e_alertas_admin(estudio, agendamentos, servicos):
         dt_ag = interpretar_data_hora_agendamento(ag.data, ag.horario)
 
         if status_norm == 'Concluido':
+            agendamentos_concluidos.append(ag)
             total_atendidas += 1
             valor = obter_valor_agendamento(ag, mapa_servicos)
             data_ref = dt_ag or ag.criado_em
@@ -431,6 +437,8 @@ def calcular_metricas_e_alertas_admin(estudio, agendamentos, servicos):
                 }
 
     return {
+        'total_agendamentos': total_agendamentos,
+        'agendamentos_concluidos': agendamentos_concluidos,
         'total_atendidas': total_atendidas,
         'total_canceladas': total_canceladas,
         'recebido_semana': recebido_semana,
@@ -516,6 +524,7 @@ def cadastro():
         endereco = request.form.get('endereco', '').strip()
         usuario = request.form.get('usuario', '').strip().lower()
         senha = request.form.get('senha', '')
+        aceitou_privacidade = request.form.get('aceitou_privacidade')
 
         cor_primaria = validar_cor_hex(request.form.get('cor_primaria'), '#c2185b')
         cor_secundaria = validar_cor_hex(request.form.get('cor_secundaria'), '#880e4f')
@@ -523,6 +532,10 @@ def cadastro():
 
         dias_folga_lista = request.form.getlist('dias_folga')
         dias_folga_str = ','.join(d for d in dias_folga_lista if d in {'0', '1', '2', '3', '4', '5', '6'})
+
+        if not aceitou_privacidade:
+            flash('Você precisa aceitar a Política de Privacidade e os Termos de Uso para criar o estúdio.', 'warning')
+            return render_template('cadastro.html', preco_mensal=PRECO_MENSAL_SAAS, dias_teste=DIAS_TESTE_GRATIS)
 
         if not all([nome, dona_nome, whatsapp, endereco, usuario, senha]):
             flash('Preencha todos os campos obrigatórios para criar o seu estúdio.', 'danger')
@@ -594,6 +607,16 @@ def cadastro():
         return redirect(url_for('admin'))
 
     return render_template('cadastro.html', preco_mensal=PRECO_MENSAL_SAAS, dias_teste=DIAS_TESTE_GRATIS)
+
+
+@app.route('/privacidade')
+def privacidade():
+    return render_template(
+        'privacidade.html',
+        whatsapp_suporte=WHATSAPP_SUPORTE,
+        preco_mensal=PRECO_MENSAL_SAAS,
+        dias_teste=DIAS_TESTE_GRATIS
+    )
 
 
 @app.route('/cadastro/confirmar-whatsapp')
@@ -858,6 +881,23 @@ def admin(estudio):
     whatsapp_novo_cadastro_url = session.pop('whatsapp_novo_cadastro_url', None)
     whatsapp_novo_cadastro_nome = session.pop('whatsapp_novo_cadastro_nome', None)
     metricas = calcular_metricas_e_alertas_admin(estudio, agendamentos, servicos)
+    mapa_servicos = {s.nome.strip().lower(): extrair_valor_moeda(s.preco) for s in servicos}
+
+    agendamentos_calendario_json = []
+    for ag in agendamentos:
+        data_iso = normalizar_data_iso(ag.data)
+        valor_num = obter_valor_agendamento(ag, mapa_servicos)
+        agendamentos_calendario_json.append({
+            'id': ag.id,
+            'cliente_nome': ag.cliente_nome,
+            'servico_nome': ag.servico_nome,
+            'data': data_iso,
+            'horario': ag.horario,
+            'status': ag.status,
+            'valor_fmt': formatar_real_br(valor_num),
+            'editar_detalhes_url': url_for('editar_detalhes_agendamento', agendamento_id=ag.id),
+            'excluir_url': url_for('excluir_agendamento', agendamento_id=ag.id),
+        })
 
     msg_renovar = (
         f"Olá! Sou *{estudio.dona_nome}* do estúdio *{estudio.nome}* (ID #{estudio.id}) no *ClickStudio*. "
@@ -869,6 +909,7 @@ def admin(estudio):
         'admin.html',
         estudio=estudio,
         agendamentos=agendamentos,
+        agendamentos_calendario_json=agendamentos_calendario_json,
         midias=midias,
         servicos=servicos,
         bloqueios=bloqueios,
@@ -978,6 +1019,50 @@ def admin_adicionar_agendamento(estudio):
     dia_folga = verificar_folga_estudio(estudio, data_iso)
     aviso_extra = f' (lançado em dia de folga: {dia_folga})' if dia_folga else ''
     flash(f'Agendamento de {nome} lançado para {data_iso} às {horario}{aviso_extra}!', 'success')
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/agendamento/<int:agendamento_id>/editar-detalhes', methods=['POST'])
+@estudio_login_required
+def editar_detalhes_agendamento(estudio, agendamento_id):
+    agendamento = Agendamento.query.filter_by(id=agendamento_id, estudio_id=estudio.id).first_or_404()
+
+    cliente_nome = request.form.get('cliente_nome', '').strip()
+    servico_nome = request.form.get('servico_nome', '').strip()
+    data_raw = request.form.get('data', '').strip()
+    horario = request.form.get('horario', '').strip()
+    status = request.form.get('status', '').strip()
+
+    if not servico_nome or not data_raw or not horario:
+        flash('Preencha serviço, data e horário para salvar as alterações.', 'warning')
+        return redirect(url_for('admin'))
+
+    if not data_valida_agendamento(data_raw):
+        flash('Informe uma data válida com ano completo.', 'warning')
+        return redirect(url_for('admin'))
+
+    data_iso = normalizar_data_iso(data_raw)
+    if cliente_nome:
+        agendamento.cliente_nome = cliente_nome
+    agendamento.servico_nome = servico_nome
+    agendamento.data = data_iso
+    agendamento.horario = horario
+    if status in ['Pendente', 'Confirmado', 'Concluido', 'Cancelado']:
+        agendamento.status = status
+
+    db.session.commit()
+    flash(f'Agendamento de {agendamento.cliente_nome} atualizado com sucesso!', 'success')
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/agendamento/<int:agendamento_id>/excluir', methods=['POST'])
+@estudio_login_required
+def excluir_agendamento(estudio, agendamento_id):
+    agendamento = Agendamento.query.filter_by(id=agendamento_id, estudio_id=estudio.id).first_or_404()
+    nome_cliente = agendamento.cliente_nome
+    db.session.delete(agendamento)
+    db.session.commit()
+    flash(f'Agendamento de {nome_cliente} excluído com sucesso.', 'info')
     return redirect(url_for('admin'))
 
 

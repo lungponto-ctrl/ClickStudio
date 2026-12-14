@@ -167,7 +167,20 @@
                         </div>
                     </div>
 
-                    <div class="col-12 pt-3">
+                    <div class="col-12 pt-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="aceitou_privacidade" value="1" id="aceitouPrivacidade" required>
+                            <label class="form-check-label small" for="aceitouPrivacidade">
+                                Li e concordo com a
+                                <a href="{{ url_for('privacidade') }}" target="_blank" rel="noopener noreferrer" class="fw-semibold">
+                                    Política de Privacidade e os Termos de Uso
+                                </a>
+                                do Click Studio.
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 pt-2">
                         <button type="submit" id="btnSubmitCadastro" class="btn btn-studio w-100 py-2">
                             Criar Meu Estúdio e Iniciar Teste Grátis
                         </button>
@@ -233,10 +246,11 @@
 
         const form = document.getElementById("formCadastroStudio");
         const btnSubmit = document.getElementById("btnSubmitCadastro");
+        const cbPrivacidade = document.getElementById("aceitouPrivacidade");
 
         if (form) {
             form.addEventListener("submit", function () {
-                if (!form.checkValidity()) return;
+                if (!form.checkValidity() || (cbPrivacidade && !cbPrivacidade.checked)) return;
 
                 if (btnSubmit) {
                     btnSubmit.disabled = true;
