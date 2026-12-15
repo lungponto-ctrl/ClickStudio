@@ -120,6 +120,41 @@
                         <p class="text-muted small mb-0">{{ estudio.endereco }} • Folgas: {{ dias_folga_texto }}</p>
                     </div>
 
+                    <!-- PASSO A PASSO RÁPIDO PARA O CLIENTE -->
+                    <div class="border rounded-3 p-3 bg-light mb-4">
+                        <div class="small fw-bold mb-2">Como funciona o agendamento:</div>
+                        <div class="row g-2 small">
+                            <div class="col-sm-6 col-lg-3">
+                                <div class="bg-white border rounded-2 p-2 h-100">
+                                    <span class="badge text-bg-dark mb-1">1</span>
+                                    <div class="fw-semibold">Escolha o serviço</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Marque um ou mais e veja o total.</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 col-lg-3">
+                                <div class="bg-white border rounded-2 p-2 h-100">
+                                    <span class="badge text-bg-dark mb-1">2</span>
+                                    <div class="fw-semibold">Data e horário</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Selecione um dia e hora livres.</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 col-lg-3">
+                                <div class="bg-white border rounded-2 p-2 h-100">
+                                    <span class="badge text-bg-dark mb-1">3</span>
+                                    <div class="fw-semibold">Seus dados</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Informe nome e WhatsApp.</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 col-lg-3">
+                                <div class="bg-white border rounded-2 p-2 h-100">
+                                    <span class="badge text-bg-dark mb-1">4</span>
+                                    <div class="fw-semibold">Envie no WhatsApp</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Conclua enviando a mensagem.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     {% if agendamento_pendente_wa %}
                     <div class="border border-success rounded-4 p-4 bg-light text-center">
                         <span class="badge text-bg-success mb-2">Etapa Final • WhatsApp</span>
@@ -387,5 +422,209 @@
         </div>
     </div>
 </section>
+
+<!-- CHAT AUTOMÁTICO COM TRANSBORDO PARA ATENDENTE -->
+<style>
+    #btn-abrir-chat-estudio {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1050;
+        border-radius: 999px;
+        padding: 12px 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    #janela-chat-estudio {
+        position: fixed;
+        right: 20px;
+        bottom: 78px;
+        width: min(370px, calc(100vw - 32px));
+        z-index: 1050;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+    }
+    .chat-mensagens-area {
+        max-height: 290px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .chat-bolha-bot,
+    .chat-bolha-cliente {
+        padding: 9px 12px;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        white-space: pre-line;
+        max-width: 88%;
+    }
+    .chat-bolha-bot {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        color: #212529;
+        align-self: flex-start;
+    }
+    .chat-bolha-cliente {
+        background: var(--cor-primaria, #c2185b);
+        color: #ffffff;
+        align-self: flex-end;
+    }
+</style>
+
+<button type="button" id="btn-abrir-chat-estudio" class="btn btn-studio fw-semibold" onclick="alternarJanelaChat()">
+    Tirar Dúvidas
+</button>
+
+<div id="janela-chat-estudio" class="d-none">
+    <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: var(--cor-secundaria, #880e4f);">
+        <div>
+            <div class="fw-bold small">Atendimento • {{ estudio.nome }}</div>
+            <div style="font-size: 0.75rem; opacity: 0.9;">Resposta automática + atendente no WhatsApp</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" aria-label="Fechar chat" onclick="alternarJanelaChat()"></button>
+    </div>
+
+    <div class="p-2 border-bottom bg-white">
+        <input type="text" id="chat-cliente-nome" class="form-control form-control-sm" placeholder="Seu nome (opcional)">
+    </div>
+
+    <div class="chat-mensagens-area" id="chat-mensagens">
+        <div class="chat-bolha-bot">
+            Olá! Como posso te ajudar hoje no <strong>{{ estudio.nome }}</strong>? Escolha uma opção abaixo ou digite sua dúvida.
+        </div>
+    </div>
+
+    <div class="px-2 py-2 bg-white border-top d-flex flex-wrap gap-1" id="chat-sugestoes">
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', 'agendar')">Como agendar?</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', 'servicos')">Valores e serviços</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', 'horarios')">Horários e folgas</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', 'endereco')">Endereço</button>
+        <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', 'atendente')">Falar com atendente</button>
+    </div>
+
+    <div id="chat-transbordo-box" class="px-3 py-2 bg-light border-top d-none">
+        <a id="chat-link-atendente" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success w-100 fw-semibold">
+            Transferir para Atendente no WhatsApp
+        </a>
+    </div>
+
+    <form id="form-chat-estudio" class="p-2 bg-white border-top d-flex gap-1">
+        <input type="text" id="chat-input-mensagem" class="form-control form-control-sm" placeholder="Digite sua dúvida..." autocomplete="off">
+        <button type="submit" class="btn btn-sm btn-studio px-3">Enviar</button>
+    </form>
+</div>
+
+<script>
+    const URL_CHAT_ESTUDIO = {{ url_for('chat_estudio', slug=estudio.slug) | tojson }};
+
+    function alternarJanelaChat() {
+        const janela = document.getElementById('janela-chat-estudio');
+        if (!janela) return;
+        janela.classList.toggle('d-none');
+        if (!janela.classList.contains('d-none')) {
+            const input = document.getElementById('chat-input-mensagem');
+            if (input) input.focus();
+        }
+    }
+
+    function adicionarBolhaChat(texto, remetente) {
+        const area = document.getElementById('chat-mensagens');
+        if (!area) return;
+        const div = document.createElement('div');
+        div.className = remetente === 'cliente' ? 'chat-bolha-cliente' : 'chat-bolha-bot';
+        div.textContent = texto.replace(/\*/g, '');
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    function renderizarSugestoesChat(sugestoes) {
+        const box = document.getElementById('chat-sugestoes');
+        if (!box || !Array.isArray(sugestoes) || !sugestoes.length) return;
+        box.innerHTML = sugestoes.map(s => {
+            const ehAtendente = s.topico === 'atendente';
+            const classeBtn = ehAtendente ? 'btn-outline-success' : 'btn-outline-secondary';
+            const labelEscapado = String(s.label || '').replace(/'/g, "\\'");
+            const topicoEscapado = String(s.topico || '').replace(/'/g, "\\'");
+            return `<button type="button" class="btn btn-sm ${classeBtn} py-0 px-2" style="font-size: 0.75rem;" onclick="enviarPerguntaChat('', '${topicoEscapado}')">${labelEscapado}</button>`;
+        }).join('');
+    }
+
+    async function enviarPerguntaChat(mensagem, topico = '') {
+        const inputMsg = document.getElementById('chat-input-mensagem');
+        const inputNome = document.getElementById('chat-cliente-nome');
+        const transbordoBox = document.getElementById('chat-transbordo-box');
+        const linkAtendente = document.getElementById('chat-link-atendente');
+
+        const textoFinal = (mensagem || '').trim();
+        const nomeCliente = (inputNome ? inputNome.value : '').trim();
+
+        if (!textoFinal && !topico) return;
+
+        if (textoFinal) {
+            adicionarBolhaChat(textoFinal, 'cliente');
+        } else if (topico) {
+            const rotulosTopico = {
+                agendar: 'Como funciona o passo a passo para agendar?',
+                servicos: 'Quais são os valores e serviços?',
+                horarios: 'Quais são os horários e dias de folga?',
+                endereco: 'Qual é o endereço?',
+                atendente: 'Gostaria de falar com um atendente.'
+            };
+            adicionarBolhaChat(rotulosTopico[topico] || topico, 'cliente');
+        }
+
+        if (inputMsg && mensagem) inputMsg.value = '';
+
+        try {
+            const resp = await fetch(URL_CHAT_ESTUDIO, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mensagem: textoFinal,
+                    topico: topico,
+                    cliente_nome: nomeCliente
+                })
+            });
+            const dados = await resp.json();
+
+            if (dados.resposta) {
+                adicionarBolhaChat(dados.resposta, 'bot');
+            }
+            if (Array.isArray(dados.sugestoes)) {
+                renderizarSugestoesChat(dados.sugestoes);
+            }
+            if (transbordoBox && linkAtendente) {
+                if (dados.transbordo && dados.wa_url) {
+                    linkAtendente.href = dados.wa_url;
+                    transbordoBox.classList.remove('d-none');
+                } else {
+                    transbordoBox.classList.add('d-none');
+                }
+            }
+        } catch (err) {
+            adicionarBolhaChat('Não consegui responder agora. Tente novamente ou fale direto no WhatsApp.', 'bot');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const formChat = document.getElementById('form-chat-estudio');
+        if (formChat) {
+            formChat.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const input = document.getElementById('chat-input-mensagem');
+                const texto = input ? input.value.trim() : '';
+                if (texto) {
+                    enviarPerguntaChat(texto, '');
+                }
+            });
+        }
+    });
+</script>
 {% endif %}
 {% endblock %}

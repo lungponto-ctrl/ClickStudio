@@ -148,10 +148,20 @@ class Agendamento(db.Model):
 class BloqueioHorario(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     estudio_id = db.Column(db.Integer, db.ForeignKey('estudio.id'), nullable=False, index=True)
-    data = db.Column(db.String(20), nullable=False)       # YYYY-MM-DD
-    horario = db.Column(db.String(20), nullable=False)    # Ex: '10:30' ou 'DIA_TODO'
+    data = db.Column(db.String(20), nullable=False)          # YYYY-MM-DD
+    horario = db.Column(db.String(25), nullable=False)       # Ex: '10:30', '13:00-15:30' ou 'DIA_TODO'
+    hora_inicio = db.Column(db.String(10), nullable=True)     # Ex: '13:00'
+    hora_fim = db.Column(db.String(10), nullable=True)        # Ex: '15:30'
     motivo = db.Column(db.String(120), nullable=True)
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def descricao_horario(self):
+        if self.horario == 'DIA_TODO':
+            return 'Dia inteiro'
+        if self.hora_inicio and self.hora_fim:
+            return f"{self.hora_inicio} às {self.hora_fim}"
+        return self.horario
 
 
 # ================= FUNÇÕES AUXILIARES =================
@@ -167,7 +177,15 @@ def garantir_colunas_banco():
                 db.session.execute(text("ALTER TABLE estudio ADD COLUMN criado_em DATETIME"))
                 agora_iso = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
                 db.session.execute(text(f"UPDATE estudio SET criado_em = '{agora_iso}' WHERE criado_em IS NULL"))
-            db.session.commit()
+
+        cols_bloqueio = [row[1] for row in db.session.execute(text("PRAGMA table_info(bloqueio_horario)")).fetchall()]
+        if cols_bloqueio:
+            if 'hora_inicio' not in cols_bloqueio:
+                db.session.execute(text("ALTER TABLE bloqueio_horario ADD COLUMN hora_inicio VARCHAR(10)"))
+            if 'hora_fim' not in cols_bloqueio:
+                db.session.execute(text("ALTER TABLE bloqueio_horario ADD COLUMN hora_fim VARCHAR(10)"))
+
+        db.session.commit()
     except Exception:
         db.session.rollback()
 
@@ -257,6 +275,26 @@ def data_valida_agendamento(data_str):
     return 2026 <= dt.year <= 2035
 
 
+def normalizar_hora_hhmm(hora_str):
+    texto = (hora_str or '').strip()
+    match = re.fullmatch(r'(\d{1,2}):(\d{2})', texto)
+    if not match:
+        return None
+    hh = int(match.group(1))
+    mm = int(match.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return f"{hh:02d}:{mm:02d}"
+
+
+def hora_em_minutos(hora_str):
+    norm = normalizar_hora_hhmm(hora_str)
+    if not norm:
+        return None
+    hh, mm = map(int, norm.split(':'))
+    return hh * 60 + mm
+
+
 def verificar_folga_estudio(estudio, data_str):
     data_iso = normalizar_data_iso(data_str)
     try:
@@ -282,12 +320,31 @@ def verificar_bloqueio_estudio(estudio_id, data_str, horario=None):
     if bloqueio_dia:
         return bloqueio_dia
 
-    if horario:
-        return BloqueioHorario.query.filter_by(
-            estudio_id=estudio_id,
-            data=data_iso,
-            horario=horario.strip()
-        ).first()
+    if not horario:
+        return None
+
+    hora_alvo_norm = normalizar_hora_hhmm(horario)
+    hora_alvo_min = hora_em_minutos(horario)
+
+    bloqueios_dia = BloqueioHorario.query.filter(
+        BloqueioHorario.estudio_id == estudio_id,
+        BloqueioHorario.data == data_iso,
+        BloqueioHorario.horario != 'DIA_TODO'
+    ).all()
+
+    for blq in bloqueios_dia:
+        ini_min = hora_em_minutos(blq.hora_inicio) if blq.hora_inicio else None
+        fim_min = hora_em_minutos(blq.hora_fim) if blq.hora_fim else None
+
+        if ini_min is not None and fim_min is not None and hora_alvo_min is not None:
+            if ini_min <= hora_alvo_min < fim_min:
+                return blq
+
+        blq_hora_norm = normalizar_hora_hhmm(blq.horario)
+        if hora_alvo_norm and blq_hora_norm and hora_alvo_norm == blq_hora_norm:
+            return blq
+        if blq.horario.strip() == horario.strip():
+            return blq
 
     return None
 
@@ -372,6 +429,133 @@ def interpretar_data_hora_agendamento(data_str, horario_str):
         return datetime.strptime(f"{data_iso} {hora_formatada}", '%Y-%m-%d %H:%M')
     except ValueError:
         return None
+
+
+def gerar_resposta_chat_estudio(estudio, mensagem_usuario, topico='', cliente_nome=''):
+    """Chat automático com respostas rápidas por FAQ/palavras-chave e transbordo para atendente."""
+    texto_raw = (mensagem_usuario or '').strip()
+    texto_norm = unicodedata.normalize('NFKD', texto_raw.lower()).encode('ascii', 'ignore').decode('ascii')
+    topico_norm = (topico or '').strip().lower()
+
+    servicos = Servico.query.filter_by(estudio_id=estudio.id).order_by(Servico.id.asc()).all()
+    dias_folga_nomes = [NOMES_DIAS_SEMANA[d] for d in sorted(estudio.lista_dias_folga())]
+    folga_texto = ', '.join(dias_folga_nomes) if dias_folga_nomes else 'sem dia fixo de folga'
+    horarios_texto = ', '.join(estudio.lista_horarios())
+
+    pediu_atendente = (
+        topico_norm in {'humano', 'atendente', 'transbordo', 'whatsapp'}
+        or any(p in texto_norm for p in ['atendente', 'humano', 'pessoa', 'falar com', 'suporte', 'nao resolveu', 'não resolveu'])
+    )
+
+    msg_wa_atendente = (
+        f"Olá *{estudio.nome}*! Vim pelo chat do site."
+        + (f" Meu nome é *{cliente_nome}*." if cliente_nome else "")
+        + (f"\n*Dúvida:* {texto_raw}" if texto_raw else "\nGostaria de falar com um atendente.")
+    )
+    wa_url = montar_link_whatsapp(estudio.whatsapp, msg_wa_atendente)
+
+    sugestoes_padrao = [
+        {'label': 'Como agendar?', 'topico': 'agendar'},
+        {'label': 'Valores e serviços', 'topico': 'servicos'},
+        {'label': 'Horários e folgas', 'topico': 'horarios'},
+        {'label': 'Endereço e local', 'topico': 'endereco'},
+        {'label': 'Falar com atendente', 'topico': 'atendente'},
+    ]
+
+    if pediu_atendente:
+        return {
+            'resposta': (
+                f"Sem problemas! Vou te encaminhar para o atendimento humano do *{estudio.nome}* no WhatsApp. "
+                f"Clique no botão abaixo para iniciar a conversa."
+            ),
+            'transbordo': True,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if topico_norm == 'agendar' or any(p in texto_norm for p in ['como agendar', 'passo a passo', 'marcar horario', 'marcar horário', 'agendar', 'reservar']):
+        resposta = (
+            f"Passo a passo para agendar no *{estudio.nome}*:\n"
+            f"1. Marque um ou mais serviços e confira o valor estimado na hora.\n"
+            f"2. Escolha uma data disponível (dias de folga e horários bloqueados/ocupados não ficam livres).\n"
+            f"3. Preencha seu nome e WhatsApp e clique em *Confirmar Agendamento*.\n"
+            f"4. Por fim, clique em *Enviar no WhatsApp e Concluir* para enviar sua solicitação ao estúdio."
+        )
+        return {
+            'resposta': resposta,
+            'transbordo': False,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if topico_norm == 'servicos' or any(p in texto_norm for p in ['preco', 'preço', 'valor', 'quanto custa', 'servico', 'serviço', 'duracao', 'duração', 'fibra', 'gel', 'sobrancelha']):
+        if servicos:
+            linhas = [f"• *{s.nome}* — {s.preco} ({s.duracao})" for s in servicos[:8]]
+            resposta = f"Aqui estão os serviços disponíveis no *{estudio.nome}*:\n" + "\n".join(linhas)
+        else:
+            resposta = f"Os serviços e valores do *{estudio.nome}* estão listados na seção de serviços logo acima."
+        return {
+            'resposta': resposta,
+            'transbordo': False,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if topico_norm == 'horarios' or any(p in texto_norm for p in ['horario', 'horário', 'hora', 'agenda', 'folga', 'abre', 'fecha', 'disponivel', 'disponível']):
+        resposta = (
+            f"Os horários padrão do *{estudio.nome}* são: *{horarios_texto}*.\n"
+            f"• *Dias de folga:* {folga_texto}.\n"
+            f"Você pode escolher a data no formulário de agendamento para ver a disponibilidade em tempo real."
+        )
+        return {
+            'resposta': resposta,
+            'transbordo': False,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if topico_norm == 'endereco' or any(p in texto_norm for p in ['endereco', 'endereço', 'onde fica', 'local', 'localizacao', 'localização', 'bairro', 'rua']):
+        resposta = f"O *{estudio.nome}* fica em: *{estudio.endereco}*."
+        return {
+            'resposta': resposta,
+            'transbordo': False,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if any(p in texto_norm for p in ['cancelar', 'remarcar', 'reagendar', 'atraso', 'desmarcar']):
+        resposta = (
+            f"Para cancelar ou reagendar um horário já marcado, fale diretamente com a equipe do *{estudio.nome}* pelo WhatsApp "
+            f"para combinarmos o melhor encaixe."
+        )
+        return {
+            'resposta': resposta,
+            'transbordo': True,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    if any(p in texto_norm for p in ['oi', 'ola', 'olá', 'bom dia', 'boa tarde', 'boa noite', 'tudo bem', 'menu', 'ajuda']):
+        resposta = (
+            f"Olá! Sou o assistente virtual do *{estudio.nome}*. Posso te mostrar *como agendar*, tirar dúvidas sobre *valores e serviços*, "
+            f"*horários e folgas* ou *endereço*. Se precisar de algo específico, posso te transferir para um atendente!"
+        )
+        return {
+            'resposta': resposta,
+            'transbordo': False,
+            'wa_url': wa_url,
+            'sugestoes': sugestoes_padrao,
+        }
+
+    return {
+        'resposta': (
+            f"Não encontrei uma resposta automática exata para isso no FAQ do *{estudio.nome}*. "
+            f"Se preferir, você pode falar direto com um atendente no WhatsApp ou escolher um dos tópicos abaixo."
+        ),
+        'transbordo': True,
+        'wa_url': wa_url,
+        'sugestoes': sugestoes_padrao,
+    }
 
 
 def calcular_metricas_e_alertas_admin(estudio, agendamentos, servicos):
@@ -741,6 +925,29 @@ def vitrine_estudio(slug):
     )
 
 
+@app.route('/s/<string:slug>/api/chat', methods=['POST'])
+def chat_estudio(slug):
+    estudio = Estudio.query.filter_by(slug=slug).first_or_404()
+    if not estudio.assinatura_valida:
+        return jsonify({
+            'resposta': 'Este estúdio está com o atendimento online temporariamente pausado.',
+            'transbordo': False,
+            'wa_url': None,
+            'sugestoes': []
+        }), 403
+
+    payload = request.get_json(silent=True) or {}
+    mensagem = (payload.get('mensagem') or request.form.get('mensagem') or '').strip()
+    topico = (payload.get('topico') or request.form.get('topico') or '').strip()
+    cliente_nome = (payload.get('cliente_nome') or request.form.get('cliente_nome') or '').strip()
+
+    if not mensagem and not topico:
+        return jsonify({'erro': 'Envie uma dúvida ou escolha um tópico.'}), 400
+
+    resultado = gerar_resposta_chat_estudio(estudio, mensagem, topico=topico, cliente_nome=cliente_nome)
+    return jsonify(resultado)
+
+
 @app.route('/s/<string:slug>/api/horarios-disponiveis')
 def horarios_disponiveis_estudio(slug):
     estudio = Estudio.query.filter_by(slug=slug).first_or_404()
@@ -1100,11 +1307,14 @@ def atualizar_agendamento(estudio, agendamento_id, novo_status):
 @estudio_login_required
 def adicionar_bloqueio(estudio):
     data_raw = request.form.get('data', '').strip()
-    horario = request.form.get('horario', '').strip()
+    tipo_bloqueio = request.form.get('tipo_bloqueio', '').strip().lower()
+    horario_raw = request.form.get('horario', '').strip()
+    hora_inicio_raw = request.form.get('hora_inicio', '').strip()
+    hora_fim_raw = request.form.get('hora_fim', '').strip()
     motivo = request.form.get('motivo', '').strip()
 
-    if not data_raw or not horario:
-        flash('Selecione a data e o horário (ou Dia inteiro) para bloquear.', 'danger')
+    if not data_raw:
+        flash('Selecione a data para bloquear.', 'danger')
         return redirect(url_for('admin'))
 
     if not data_valida_agendamento(data_raw):
@@ -1112,10 +1322,31 @@ def adicionar_bloqueio(estudio):
         return redirect(url_for('admin'))
 
     data_iso = normalizar_data_iso(data_raw)
+    hora_inicio_norm = None
+    hora_fim_norm = None
+
+    if tipo_bloqueio == 'dia_todo' or horario_raw == 'DIA_TODO':
+        chave_horario = 'DIA_TODO'
+    elif tipo_bloqueio == 'intervalo' or (hora_inicio_raw or hora_fim_raw):
+        hora_inicio_norm = normalizar_hora_hhmm(hora_inicio_raw)
+        hora_fim_norm = normalizar_hora_hhmm(hora_fim_raw)
+        if not hora_inicio_norm or not hora_fim_norm:
+            flash('Informe horário de início e fim válidos (ex.: 13:00 e 15:30).', 'danger')
+            return redirect(url_for('admin'))
+        if hora_em_minutos(hora_fim_norm) <= hora_em_minutos(hora_inicio_norm):
+            flash('O horário de fim deve ser maior que o horário de início.', 'warning')
+            return redirect(url_for('admin'))
+        chave_horario = f"{hora_inicio_norm}-{hora_fim_norm}"
+    else:
+        if not horario_raw:
+            flash('Selecione o horário, intervalo (início e fim) ou Dia inteiro para bloquear.', 'danger')
+            return redirect(url_for('admin'))
+        chave_horario = normalizar_hora_hhmm(horario_raw) or horario_raw
+
     ja_existe = BloqueioHorario.query.filter_by(
         estudio_id=estudio.id,
         data=data_iso,
-        horario=horario
+        horario=chave_horario
     ).first()
     if ja_existe:
         flash('Esse bloqueio já está cadastrado para essa data.', 'warning')
@@ -1124,7 +1355,9 @@ def adicionar_bloqueio(estudio):
     novo = BloqueioHorario(
         estudio_id=estudio.id,
         data=data_iso,
-        horario=horario,
+        horario=chave_horario,
+        hora_inicio=hora_inicio_norm,
+        hora_fim=hora_fim_norm,
         motivo=motivo or 'Indisponível'
     )
     db.session.add(novo)
