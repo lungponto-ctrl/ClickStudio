@@ -452,23 +452,40 @@
     <!-- BLOQUEIO DE HORÁRIOS -->
     <div class="card-studio p-4 mb-4">
         <h5 class="fw-bold mb-3">Bloqueio de Horários</h5>
-        <form action="{{ url_for('adicionar_bloqueio') }}" method="POST" class="row g-2 align-items-end mb-3">
-            <div class="col-md-3">
+        <form action="{{ url_for('adicionar_bloqueio') }}" method="POST" id="form-bloqueio-admin" class="row g-2 align-items-end mb-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">Data</label>
                 <input type="date" name="data" class="form-control form-control-sm" min="2026-01-01" max="2035-12-31" required>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Tipo</label>
+                <select name="tipo_bloqueio" id="tipo-bloqueio-select" class="form-select form-select-sm" onchange="atualizarCamposBloqueio()">
+                    <option value="dia_todo" selected>Dia inteiro</option>
+                    <option value="intervalo">Início e Fim</option>
+                    <option value="horario">Horário específico</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-none" id="grupo-bloqueio-inicio">
+                <label class="form-label small fw-semibold">Início</label>
+                <input type="time" name="hora_inicio" id="bloqueio-hora-inicio" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2 d-none" id="grupo-bloqueio-fim">
+                <label class="form-label small fw-semibold">Fim</label>
+                <input type="time" name="hora_fim" id="bloqueio-hora-fim" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2 d-none" id="grupo-bloqueio-horario">
                 <label class="form-label small fw-semibold">Horário</label>
-                <select name="horario" class="form-select form-select-sm" required>
-                    <option value="DIA_TODO">Dia inteiro</option>
+                <select name="horario" id="bloqueio-horario-select" class="form-select form-select-sm">
                     {% for h in horarios %}
                         <option value="{{ h }}">{{ h }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-4">
+
+            <div class="col-md-4" id="grupo-bloqueio-motivo">
                 <label class="form-label small fw-semibold">Motivo</label>
-                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ex: Compromisso">
+                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ex: Compromisso ou pausa">
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-studio btn-sm w-100">Bloquear</button>
@@ -489,7 +506,7 @@
                     {% for b in bloqueios %}
                     <tr>
                         <td>{{ b.data }}</td>
-                        <td>{{ 'Dia inteiro' if b.horario == 'DIA_TODO' else b.horario }}</td>
+                        <td>{{ b.descricao_horario }}</td>
                         <td>{{ b.motivo or 'Indisponível' }}</td>
                         <td class="text-end">
                             <form action="{{ url_for('excluir_bloqueio', bloqueio_id=b.id) }}" method="POST" class="d-inline">
@@ -817,6 +834,30 @@
             .replace(/>/g, '&gt;');
     }
 
+    function atualizarCamposBloqueio() {
+        const tipoSelect = document.getElementById('tipo-bloqueio-select');
+        const grupoInicio = document.getElementById('grupo-bloqueio-inicio');
+        const grupoFim = document.getElementById('grupo-bloqueio-fim');
+        const grupoHorario = document.getElementById('grupo-bloqueio-horario');
+        const grupoMotivo = document.getElementById('grupo-bloqueio-motivo');
+        const inputInicio = document.getElementById('bloqueio-hora-inicio');
+        const inputFim = document.getElementById('bloqueio-hora-fim');
+
+        if (!tipoSelect) return;
+        const tipo = tipoSelect.value;
+
+        grupoInicio.classList.toggle('d-none', tipo !== 'intervalo');
+        grupoFim.classList.toggle('d-none', tipo !== 'intervalo');
+        grupoHorario.classList.toggle('d-none', tipo !== 'horario');
+
+        if (inputInicio) inputInicio.required = (tipo === 'intervalo');
+        if (inputFim) inputFim.required = (tipo === 'intervalo');
+
+        if (grupoMotivo) {
+            grupoMotivo.className = tipo === 'intervalo' ? 'col-md-2' : 'col-md-4';
+        }
+    }
+
     function alternarVisaoAgenda(visao) {
         const calDiv = document.getElementById('visao-calendario-admin');
         const listaDiv = document.getElementById('visao-lista-admin');
@@ -974,6 +1015,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         renderizarCalendarioAdmin();
+        atualizarCamposBloqueio();
 
         const checkboxesAdmin = Array.from(document.querySelectorAll('.checkbox-servico-admin'));
         const resumoAdmin = document.getElementById('resumo-servicos-admin');
